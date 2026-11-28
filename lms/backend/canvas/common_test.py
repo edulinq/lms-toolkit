@@ -59,6 +59,13 @@ class TestCanvasCommon(edq.testing.unittest.BaseTest):
                 {'replace_placeholders': True},
                 '![diagram](https://example.com/diagram.png) <placeholder>answer</placeholder>',
             ),
+
+            # A blank right before a '(' looks like a link, so it is kept as text.
+            (
+                '<p>Pick [a](x) or [b].</p>',
+                {'replace_placeholders': True},
+                'Pick [a](x) or <placeholder>b</placeholder>.',
+            ),
         ]
 
         for (i, test_case) in enumerate(test_cases):
