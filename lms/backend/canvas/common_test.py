@@ -66,6 +66,28 @@ class TestCanvasCommon(edq.testing.unittest.BaseTest):
                 {'replace_placeholders': True},
                 'Pick [a](x) or <placeholder>b</placeholder>.',
             ),
+
+            # Equations (Quiz Composer)
+            (
+                '<p>The operator will be one of: <span class="qg-math">' + _katex(r'\{+, -, *, /\}') + '</span>.</p>',
+                {},
+                r'The operator will be one of: $ \{+, -, *, /\} $.',
+            ),
+            (
+                '<p>Solve:</p><p class="qg-math">' + _katex('x_1^2 + y_2^2 = 1') + '</p><p>Done.</p>',
+                {},
+                'Solve:\n\n$$\nx_1^2 + y_2^2 = 1\n$$\n\nDone.',
+            ),
+            (
+                '<p>Use <span class="qg-math"><code>a &lt; b</code></span> here.</p>',
+                {},
+                'Use $ a < b $ here.',
+            ),
+            (
+                '<p>[answer] is <span class="qg-math">' + _katex(r'\sqrt[3]{x}') + '</span>.</p>',
+                {'replace_placeholders': True},
+                r'<placeholder>answer</placeholder> is $ \sqrt[3]{x} $.',
+            ),
         ]
 
         for (i, test_case) in enumerate(test_cases):
@@ -74,3 +96,13 @@ class TestCanvasCommon(edq.testing.unittest.BaseTest):
             with self.subTest(msg = f"Case {i} ('{html}'):"):
                 actual = lms.backend.canvas.common.html_to_markdown(html, **kwargs)
                 self.assertEqual(expected, actual)
+
+def _katex(tex: str) -> str:
+    """ Get (simplified) KaTeX MathML output for an equation, like the Quiz Composer uploads. """
+
+    return (
+        '<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics>'
+        + '<mrow><mi>x</mi></mrow>'
+        + f'<annotation encoding="application/x-tex">{tex}</annotation>'
+        + '</semantics></math></span>'
+    )
