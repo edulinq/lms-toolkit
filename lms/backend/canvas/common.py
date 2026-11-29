@@ -15,8 +15,8 @@ DEFAULT_PAGE_SIZE: int = 95
 HEADER_LINK: str = 'Link'
 
 # Equations are swapped out for these markers while the rest of the HTML is converted.
-EQUATION_MARKER_PREFIX: str = 'LMSEQUATIONMARKER'
-EQUATION_MARKER_SUFFIX: str = 'END'
+EQUATION_MARKER_PREFIX: str = '__LMSEQUATIONMARKER'
+EQUATION_MARKER_SUFFIX: str = 'END__'
 
 def fetch_next_canvas_link(response: requests.Response) -> typing.Union[str, None]:
     """
@@ -132,6 +132,9 @@ def html_to_markdown(html: typing.Union[str, None], replace_placeholders: bool =
     This is an impossible task, but we want to do our best.
     If `replace_placeholders` is true, then Canvas placeholders (e.g., `[blank]`) will be replaced with Quiz Composer placeholders.
     Equations made by the Quiz Composer are converted back into Quiz Composer math (`$ ... $` and `$$ ... $$`).
+
+    While the rest of the HTML is converted, each equation is held in a text marker:
+    EQUATION_MARKER_PREFIX, the equation's index, then EQUATION_MARKER_SUFFIX (e.g., `__LMSEQUATIONMARKER0END__`).
     """
 
     if (html is None):
@@ -165,6 +168,10 @@ def _extract_equations(html: str) -> typing.Tuple[str, typing.List[str]]:
     """
     Replace the equations made by the Quiz Composer (`qg-math` elements) with text markers.
     Return the new HTML and the Quiz Composer markdown for each equation (in marker order).
+
+    A marker is EQUATION_MARKER_PREFIX, the equation's index, then EQUATION_MARKER_SUFFIX,
+    e.g., `__LMSEQUATIONMARKER0END__` for the first equation.
+
     KaTeX keeps the original TeX in an `annotation` element.
     Without KaTeX, the Quiz Composer puts the TeX in a `code` element.
     """
@@ -187,11 +194,10 @@ def _extract_equations(html: str) -> typing.Tuple[str, typing.List[str]]:
         # The Quiz Composer uses a paragraph for block equations, and a span for inline ones.
         if (element.name == 'p'):
             equations.append(f"$$\n{tex}\n$$")
-            replacement = document.new_tag('p')
-            replacement.string = marker
-            element.replace_with(replacement)
         else:
             equations.append(f"$ {tex} $")
-            element.replace_with(marker)
+
+        # Only replace the contents, so a block equation stays in its own paragraph.
+        element.string = marker
 
     return str(document), equations

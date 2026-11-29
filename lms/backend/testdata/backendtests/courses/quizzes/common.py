@@ -1,6 +1,7 @@
 import typing
 
 import quizcomp.model.constants
+import quizcomp.model.question
 import quizcomp.model.quiz
 import quizcomp.parser.ast
 
@@ -38,7 +39,7 @@ def _sketch_quiz(raw_quiz: typing.Any) -> typing.Dict[str, typing.Any]:
                 'question_type': question_type,
                 'feedback': question.feedback,
                 'placeholders': list(sorted(question.prompt.collect_placeholders())),
-                'equations': _collect_equations(question.prompt.get_ast()),
+                'equations': _collect_equations(question),
             }
 
             group_data['questions'].append(question_data)
@@ -47,14 +48,37 @@ def _sketch_quiz(raw_quiz: typing.Any) -> typing.Dict[str, typing.Any]:
 
     return quiz_data
 
-def _collect_equations(node: quizcomp.parser.ast.ASTNode) -> typing.List[str]:
+def _collect_equations(question: quizcomp.model.question.Question) -> typing.List[str]:
+    """
+    Collect the TeX of every equation (inline or block) in a question's prompt, feedback, and answers.
+
+    Answers are only checked for multiple choice and multiple answer questions.
+    Canvas keeps other answers as plain text (or does not keep them at all),
+    so their equations do not survive an upload.
+    """
+
+    documents = [question.prompt]
+
+    if (question.feedback is not None):
+        documents += question.feedback.collect_documents()
+
+    if (question.question_type in [quizcomp.model.constants.QuestionType.MA, quizcomp.model.constants.QuestionType.MCQ]):
+        documents += question.answers.collect_documents()
+
+    equations: typing.List[str] = []
+    for document in documents:
+        equations += _collect_ast_equations(document.get_ast())
+
+    return equations
+
+def _collect_ast_equations(node: quizcomp.parser.ast.ASTNode) -> typing.List[str]:
     """ Collect the TeX of every equation (inline or block) in a parsed document. """
 
-    equations = []
+    equations: typing.List[str] = []
     if (node.type in ['math_inline', 'math_block']):
         equations.append(node.text.strip())
 
     for child in node.children:
-        equations += _collect_equations(child)
+        equations += _collect_ast_equations(child)
 
     return equations
