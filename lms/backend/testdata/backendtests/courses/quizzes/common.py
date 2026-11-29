@@ -2,6 +2,7 @@ import typing
 
 import quizcomp.model.constants
 import quizcomp.model.quiz
+import quizcomp.parser.ast
 
 def _sketch_quiz(raw_quiz: typing.Any) -> typing.Dict[str, typing.Any]:
     """
@@ -37,6 +38,7 @@ def _sketch_quiz(raw_quiz: typing.Any) -> typing.Dict[str, typing.Any]:
                 'question_type': question_type,
                 'feedback': question.feedback,
                 'placeholders': list(sorted(question.prompt.collect_placeholders())),
+                'equations': _collect_equations(question.prompt.get_ast()),
             }
 
             group_data['questions'].append(question_data)
@@ -44,3 +46,15 @@ def _sketch_quiz(raw_quiz: typing.Any) -> typing.Dict[str, typing.Any]:
         quiz_data['groups'].append(group_data)
 
     return quiz_data
+
+def _collect_equations(node: quizcomp.parser.ast.ASTNode) -> typing.List[str]:
+    """ Collect the TeX of every equation (inline or block) in a parsed document. """
+
+    equations = []
+    if (node.type in ['math_inline', 'math_block']):
+        equations.append(node.text.strip())
+
+    for child in node.children:
+        equations += _collect_equations(child)
+
+    return equations
