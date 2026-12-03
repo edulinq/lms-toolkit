@@ -316,25 +316,32 @@ class TestBaseType(edq.testing.unittest.BaseTest):
     def test_base_list_to_output_format_table_delim(self) -> None:
         """ Test converting to table output with custom delimiters. """
 
-        values = [
-            lms.model.users.ServerUser(id = '123', name = 'Alice', email = 'alice@example.com'),
-            lms.model.users.ServerUser(id = '456', name = 'Bob', email = 'bob@example.com'),
-        ]
-
-        test_cases: typing.List[typing.Tuple[typing.Dict[str, typing.Any], str]] = [
+        test_cases: typing.List[typing.Tuple[typing.List[lms.model.base.BaseType], typing.Dict[str, typing.Any], str]] = [
             (
+                [
+                    lms.model.users.ServerUser(id = '123', name = 'Alice', email = 'alice@example.com'),
+                    lms.model.users.ServerUser(id = '456', name = 'Bob', email = 'bob@example.com'),
+                ],
                 {},
                 "id\tname\temail\n123\tAlice\talice@example.com\n456\tBob\tbob@example.com",
             ),
             (
+                [
+                    lms.model.users.ServerUser(id = '123', name = 'Alice', email = 'alice@example.com'),
+                    lms.model.users.ServerUser(id = '456', name = 'Bob', email = 'bob@example.com'),
+                ],
                 {
-                    'delim': ',',
+                    'table_delim': ',',
                 },
                 "id,name,email\n123,Alice,alice@example.com\n456,Bob,bob@example.com",
             ),
             (
+                [
+                    lms.model.users.ServerUser(id = '123', name = 'Alice', email = 'alice@example.com'),
+                    lms.model.users.ServerUser(id = '456', name = 'Bob', email = 'bob@example.com'),
+                ],
                 {
-                    'delim': ' | ',
+                    'table_delim': ' | ',
                     'skip_headers': True,
                 },
                 "123 | Alice | alice@example.com\n456 | Bob | bob@example.com",
@@ -342,7 +349,7 @@ class TestBaseType(edq.testing.unittest.BaseTest):
         ]
 
         for (i, test_case) in enumerate(test_cases):
-            (kwargs, expected) = test_case
+            (values, kwargs, expected) = test_case
 
             with self.subTest(msg = f"Case {i}:"):
                 actual = lms.model.base.base_list_to_output_format(

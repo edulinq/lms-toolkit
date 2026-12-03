@@ -26,12 +26,7 @@ def run_cli(args: argparse.Namespace) -> int:
 
     group = backend.courses_groups_resolve_and_create(course_query, groupset_query, args.name)
 
-    output = lms.model.base.base_list_to_output_format([group], config.output_format,
-            skip_headers = args.skip_headers,
-            pretty_headers = args.pretty_headers,
-            include_extra_fields = args.include_extra_fields,
-            delim = args.table_delim,
-    )
+    output = lms.model.base.base_list_to_output_format([group], **vars(config))
 
     print(output)
 

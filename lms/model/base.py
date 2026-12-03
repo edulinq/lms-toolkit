@@ -7,6 +7,7 @@ import edq.util.time
 import lms.model.constants
 import lms.util.string
 
+DEFAULT_TABLE_DELIM: str = "\t"
 TEXT_SEPARATOR: str = ': '
 TEXT_EMPTY_VALUE: str = ''
 
@@ -244,12 +245,12 @@ class BaseType(edq.util.serial.DictConverter):
 
 def base_list_to_output_format(
         values: typing.Sequence[BaseType],
-        output_format: lms.model.constants.OutputFormat,
+        output_format: typing.Union[lms.model.constants.OutputFormat, None] = None,
         sort: bool = True,
-        skip_headers: bool = False,
-        pretty_headers: bool = False,
-        include_extra_fields: bool = False,
-        delim: str = "\t",
+        skip_headers: typing.Union[bool, None] = False,
+        pretty_headers: typing.Union[bool, None] = False,
+        include_extra_fields: typing.Union[bool, None] = False,
+        table_delim: typing.Union[str, None] = None,
         **kwargs: typing.Any) -> str:
     """
     Convert a list of base types to a string representation.
@@ -257,6 +258,16 @@ def base_list_to_output_format(
 
     The given list may be modified by this call.
     """
+
+    if (output_format is None):
+        output_format = lms.model.constants.OutputFormat.TEXT
+
+    skip_headers = bool(skip_headers)
+    pretty_headers = bool(pretty_headers)
+    include_extra_fields = bool(include_extra_fields)
+
+    if (table_delim is None):
+        table_delim = DEFAULT_TABLE_DELIM
 
     values = list(values)
 
@@ -272,7 +283,7 @@ def base_list_to_output_format(
     elif (output_format == lms.model.constants.OutputFormat.TABLE):
         output = base_list_to_table(values,
                 skip_headers = skip_headers, pretty_headers = pretty_headers,
-                include_extra_fields = include_extra_fields, delim = delim,
+                include_extra_fields = include_extra_fields, delim = table_delim,
                 **kwargs)
     elif (output_format == lms.model.constants.OutputFormat.TEXT):
         output = base_list_to_text(values,
@@ -298,7 +309,7 @@ def base_list_to_json(values: typing.Sequence[BaseType],
 
 def base_list_to_table(values: typing.Sequence[BaseType],
         skip_headers: bool = False,
-        delim: str = "\t",
+        delim: str = DEFAULT_TABLE_DELIM,
         **kwargs: typing.Any) -> str:
     """ Convert a list of base types to a table string representation. """
 

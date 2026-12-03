@@ -17,12 +17,7 @@ def run_cli(args: argparse.Namespace) -> int:
 
     courses = backend.courses_list()
 
-    output = lms.model.base.base_list_to_output_format(courses, config.output_format,
-            skip_headers = args.skip_headers,
-            pretty_headers = args.pretty_headers,
-            include_extra_fields = args.include_extra_fields,
-            delim = args.table_delim,
-    )
+    output = lms.model.base.base_list_to_output_format(courses, **vars(config))
 
     print(output)
 

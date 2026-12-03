@@ -22,12 +22,7 @@ def run_cli(args: argparse.Namespace) -> int:
 
     quizzes = backend.courses_quizzes_resolve_and_list(course_query)
 
-    output = lms.model.base.base_list_to_output_format(quizzes, config.output_format,
-            skip_headers = args.skip_headers,
-            pretty_headers = args.pretty_headers,
-            include_extra_fields = args.include_extra_fields,
-            delim = args.table_delim,
-    )
+    output = lms.model.base.base_list_to_output_format(quizzes, **vars(config))
 
     print(output)
 

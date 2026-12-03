@@ -10,6 +10,7 @@ import edq.net.settings
 import edq.util.reflection
 
 import lms
+import lms.model.base
 import lms.model.config
 import lms.model.constants
 import lms.util.net
@@ -19,7 +20,6 @@ ENV_CONFIG_PREFIX: str = 'EDQLMS__'
 DEFAULT_ENCRYPTION_KEY: str = 'EDQLMS'
 
 DEFAULT_SKIP_ROWS: int = 0
-DEFAULT_TABLE_DELIM: str = "\t"
 
 _set_exchanges_clean_response_func: bool = True  # pylint: disable=invalid-name
 """
@@ -144,7 +144,7 @@ def get_parser(description: str,
 
     if (include_output_format or include_table_delim):
         parser.add_argument('--table-delim', dest = 'table_delim',
-            action = 'store', type = str, default = DEFAULT_TABLE_DELIM,
+            action = 'store', type = str, default = lms.model.base.DEFAULT_TABLE_DELIM,
             help = 'The delimiter to use for table input and output formats (default: tab).')
 
     if (include_skip_rows):

@@ -43,7 +43,7 @@ def _load_scores(
         backend: lms.model.backend.APIBackend,
         path: str,
         skip_rows: int,
-        delim: str = "\t",
+        delim: str,
         ) -> typing.Dict[lms.model.users.UserQuery, lms.model.scores.ScoreFragment]:
     scores = {}
 
