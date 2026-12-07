@@ -164,7 +164,7 @@ class BackendTest(edq.testing.httpserver.HTTPServerTest):
         if (self.backend is None):
             self.fail("No backend is set.")
 
-        return self.backend
+        return self.backend  # type: ignore[return-value]
 
     def set_user(self, email: str) -> None:
         """
