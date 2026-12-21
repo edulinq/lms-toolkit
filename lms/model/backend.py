@@ -16,6 +16,8 @@ import lms.model.users
 
 _logger = logging.getLogger(__name__)
 
+T = typing.TypeVar('T', bound = lms.model.query.BaseQuery)
+
 class APIBackend():
     """
     API backends provide a unified interface to an LMS.
@@ -1841,11 +1843,7 @@ class APIBackend():
         for (i, membership) in enumerate(memberships):
             # Resolve user.
 
-            resolved_user_query = None
-            for possible_user_query in resolved_user_queries:
-                if (membership.user.match(possible_user_query)):
-                    resolved_user_query = possible_user_query
-                    break
+            resolved_user_query = _match_one(membership.user, resolved_user_queries, 'user', i)
 
             if (resolved_user_query is None):
                 _logger.warning("Could not resolve user '%s' for membership entry at index %d.", membership.user, i)
@@ -1853,11 +1851,7 @@ class APIBackend():
 
             # Resolve group.
 
-            resolved_group_query = None
-            for possible_group_query in resolved_group_queries:
-                if (membership.group.match(possible_group_query)):
-                    resolved_group_query = possible_group_query
-                    break
+            resolved_group_query = _match_one(membership.group, resolved_group_queries, 'group', i)
 
             # Add to the correct collection.
 
@@ -1880,3 +1874,25 @@ class APIBackend():
         unused_groups = sorted(list(set(resolved_group_queries) - set(found_group_memberships.keys())))
 
         return (found_group_memberships, missing_group_memberships, unused_groups)
+
+def _match_one(query: lms.model.query.BaseQuery,
+        resolved_queries: typing.Collection[T],
+        label: str,
+        index: int,
+        ) -> typing.Union[T, None]:
+    """
+    Find the one resolved query that matches the given query.
+    Return None if nothing matches, and raise an error if more than one thing matches
+    (the same as resolving a single query does).
+    """
+
+    matches = [resolved_query for resolved_query in resolved_queries if query.match(resolved_query)]
+    if (len(matches) > 1):
+        raise ValueError(
+            f"Ambiguous {label} query ('{query}') for membership entry at index {index}"
+            f" matches multiple {label}s ['{matches[0]}', '{matches[1]}'].")
+
+    if (len(matches) == 0):
+        return None
+
+    return matches[0]
