@@ -224,23 +224,24 @@ def parse_int_query(query_type: typing.Type[T], text: typing.Union[str, None],
 
 def match_one(
         query: BaseQuery,
-        candidates: typing.Collection[T],
-        query_label: str,
-        entry_label: str,
+        targets: typing.Collection[T],
+        query_label: str = 'search',
+        targets_label: str = 'targets',
         ) -> typing.Union[T, None]:
     """
-    Find the one candidate that matches the given query.
-    Return None if no candidate matches, and raise an error if more than one does.
-    The labels only describe the query (e.g., "user") and where it came from (e.g., "membership entry at index 3") in the error.
+    Find the single target that matches the given query.
+    Return None if there is no match, and raise an error if there are multiple matches.
+
+    The labels are used in the error message to describe what is being searched for and what is being searched through,
+    e.g., "student" and "course users".
     """
 
-    matches = [candidate for candidate in candidates if query.match(candidate)]
-    if (len(matches) > 1):
-        raise ValueError(
-            f"Ambiguous {query_label} query ('{query}') for {entry_label}"
-            f" matches multiple {query_label}s ['{matches[0]}', '{matches[1]}'].")
-
+    matches = [target for target in targets if query.match(target)]
     if (len(matches) == 0):
         return None
+
+    if (len(matches) > 1):
+        match_text = ', '.join([f"'{match}'" for match in matches])
+        raise ValueError(f"Ambiguous {query_label} query ('{query}'), found multiple matches in {targets_label}: [{match_text}].")
 
     return matches[0]
