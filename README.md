@@ -138,17 +138,24 @@ The allowed identifying fields varies depending on the object you are referring 
 but is generally straightforward.
 For example, a user can also be identified by their email or full name,
 while an assignment can be identified by its full name.
-Labels combine the identifying field with the LMS id,
+Labels combine the identifying field with the LMS id (or a user's student ID),
 and are most commonly used by the LMS Toolkit when outputting information.
 For example, a user may be identified by any of the following:
 
-| Query Type    | Query                          |
-|---------------|--------------------------------|
-| Email         | `sslug@test.edulinq.org`       |
-| Name          | `Sammy Slug`                   |
-| ID            | `123`                          |
-| Label (Email) | `sslug@test.edulinq.org (123)` |
-| Label (Name)  | `Sammy Slug (123)`             |
+| Query Type                 | Query                               |
+|----------------------------|-------------------------------------|
+| Email                      | `sslug@test.edulinq.org`            |
+| Name                       | `Sammy Slug`                        |
+| ID                         | `123`                               |
+| Student ID                 | `sid:A456`                          |
+| Label (Email)              | `sslug@test.edulinq.org (123)`      |
+| Label (Name)               | `Sammy Slug (123)`                  |
+| Label (Email + Student ID) | `sslug@test.edulinq.org (sid:A456)` |
+| Label (Name + Student ID)  | `Sammy Slug (sid:A456)`             |
+
+Student IDs are assigned by your institution (not the LMS), and must always have the `sid:` prefix.
+They are currently supported for Blackboard and Canvas
+(Canvas only provides them if your account has permission to view SIS information).
 
 ### Output Formats
 

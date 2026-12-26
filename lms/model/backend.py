@@ -1555,7 +1555,7 @@ class APIBackend():
         Child backends may override this to implement their specific behavior.
         """
 
-        return lms.model.query.parse_int_query(lms.model.users.UserQuery, text, check_email = True)
+        return lms.model.query.parse_int_query(lms.model.users.UserQuery, text, check_email = True, check_student_id = True)
 
     def parse_user_queries(self, texts: typing.Collection[typing.Union[str, None]]) -> typing.List[lms.model.users.UserQuery]:
         """ Parse a list of user queries. """

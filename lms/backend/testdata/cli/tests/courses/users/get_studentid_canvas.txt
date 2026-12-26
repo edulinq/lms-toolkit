@@ -1,0 +1,15 @@
+{
+    "cli": "lms.cli.courses.users.get",
+    "extra_options": {
+        "skip_backends": ['blackboard', 'moodle']
+    },
+    "arguments": [
+        "--course", "Course 101",
+        "sid:course-student@test.edulinq.org",
+    ],
+}
+---
+id: 100050000
+name: course-student
+email: course-student@test.edulinq.org
+role: student

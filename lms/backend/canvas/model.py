@@ -119,6 +119,9 @@ def course_user(backend: lms.model.backend.APIBackend, data: typing.Dict[str, ty
     if ((data.get('email', None) is None) or (len(data.get('email', '')) == 0)):
         data['email'] = data.get('login_id', None)
 
+    # Canvas only includes this field if the requesting user has permission to see it.
+    data['student_id'] = data.get('sis_user_id', None)
+
     enrollments = data.get('enrollments', None)
     if (enrollments is not None):
         data['raw_role'] = _parse_role_from_enrollments(enrollments)
