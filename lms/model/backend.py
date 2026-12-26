@@ -1841,23 +1841,16 @@ class APIBackend():
         for (i, membership) in enumerate(memberships):
             # Resolve user.
 
-            resolved_user_query = None
-            for possible_user_query in resolved_user_queries:
-                if (membership.user.match(possible_user_query)):
-                    resolved_user_query = possible_user_query
-                    break
-
+            resolved_user_query = lms.model.query.match_one(membership.user, resolved_user_queries,
+                    query_label = f"membership user (index {i})", targets_label = 'course users')
             if (resolved_user_query is None):
                 _logger.warning("Could not resolve user '%s' for membership entry at index %d.", membership.user, i)
                 continue
 
             # Resolve group.
 
-            resolved_group_query = None
-            for possible_group_query in resolved_group_queries:
-                if (membership.group.match(possible_group_query)):
-                    resolved_group_query = possible_group_query
-                    break
+            resolved_group_query = lms.model.query.match_one(membership.group, resolved_group_queries,
+                    query_label = f"membership group (index {i})", targets_label = 'groups')
 
             # Add to the correct collection.
 

@@ -1,3 +1,5 @@
+import typing
+
 import edq.testing.unittest
 
 import lms.model.query
@@ -246,3 +248,105 @@ class TestQuery(edq.testing.unittest.BaseTest):
             with self.subTest(msg = f"Case {i} ('{query}' vs '{target}'):"):
                 actual = query.match(target)
                 self.assertEqual(expected, actual)
+
+    def test_match_one_base(self) -> None:
+        """ Test finding the single target that matches a query. """
+
+        unique = lms.model.query.BaseQuery(id = '1', name = 'Unique Name', email = 'unique@test.edulinq.org')
+        dup_1 = lms.model.query.BaseQuery(id = '2', name = 'Dup Name', email = 'dup-1@test.edulinq.org')
+        dup_2 = lms.model.query.BaseQuery(id = '3', name = 'Dup Name', email = 'dup-2@test.edulinq.org')
+
+        targets = [unique, dup_1, dup_2]
+
+        # [(query, targets, labels, expected, error substring), ...]
+        test_cases: typing.List[typing.Tuple[
+            lms.model.query.BaseQuery,
+            typing.List[lms.model.query.BaseQuery],
+            typing.Dict[str, str],
+            typing.Union[lms.model.query.BaseQuery, None],
+            typing.Union[str, None],
+        ]] = [
+            # Single Match
+            (
+                lms.model.query.BaseQuery(name = 'Unique Name'),
+                targets,
+                {},
+                unique,
+                None,
+            ),
+
+            # Duplicate Name - Unique ID
+            (
+                lms.model.query.BaseQuery(id = '2', name = 'Dup Name'),
+                targets,
+                {},
+                dup_1,
+                None,
+            ),
+
+            # Duplicate Name - Unique Email
+            (
+                lms.model.query.BaseQuery(name = 'Dup Name', email = 'dup-2@test.edulinq.org'),
+                targets,
+                {},
+                dup_2,
+                None,
+            ),
+
+            # No Match
+            (
+                lms.model.query.BaseQuery(name = 'ZZZZ'),
+                targets,
+                {},
+                None,
+                None,
+            ),
+
+            # No Targets
+            (
+                lms.model.query.BaseQuery(name = 'Unique Name'),
+                [],
+                {},
+                None,
+                None,
+            ),
+
+            # Multiple Matches - Default Labels
+            (
+                lms.model.query.BaseQuery(name = 'Dup Name'),
+                targets,
+                {},
+                None,
+                "Ambiguous search query ('Dup Name'), found multiple matches in targets:"
+                + " ['dup-1@test.edulinq.org (2)', 'dup-2@test.edulinq.org (3)'].",
+            ),
+
+            # Multiple Matches - Custom Labels
+            (
+                lms.model.query.BaseQuery(name = 'Dup Name'),
+                targets,
+                {'query_label': 'student', 'targets_label': 'course users'},
+                None,
+                "Ambiguous student query ('Dup Name'), found multiple matches in course users:"
+                + " ['dup-1@test.edulinq.org (2)', 'dup-2@test.edulinq.org (3)'].",
+            ),
+        ]
+
+        for (i, test_case) in enumerate(test_cases):
+            (query, case_targets, labels, expected, error_substring) = test_case
+
+            with self.subTest(msg = f"Case {i} ('{query}'):"):
+                try:
+                    actual = lms.model.query.match_one(query, case_targets, **labels)
+                except Exception as ex:
+                    error_string = self.format_error_string(ex)
+                    if (error_substring is None):
+                        self.fail(f"Unexpected error: '{error_string}'.")
+
+                    self.assertIn(error_substring, error_string, 'Error is not as expected.')
+                    continue
+
+                if (error_substring is not None):
+                    self.fail(f"Did not get expected error: '{error_substring}'.")
+
+                self.assertIs(expected, actual)
