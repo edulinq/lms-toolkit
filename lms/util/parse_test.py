@@ -417,6 +417,32 @@ class TestParse(edq.testing.unittest.BaseTest):
                 "line 1 is missing required header(s): ['id'].",
             ),
 
+            # Header - trailing empty header cell does not allow non-empty extra data
+            (
+                [
+                    ['User', 'Score', ''],
+                    ['alice@test.edulinq.org', '1.0', 'extra'],
+                ],
+                ['user', 'score'],
+                ['comment'],
+                0,
+                [],
+                'incorrect number of values. Expecting 2, found 3.',
+            ),
+
+            # skip_rows > 0 skips header detection and reads following rows positionally
+            (
+                [
+                    ['Group', 'User'],
+                    ['group', 'user'],
+                ],
+                ['group', 'user'],
+                [],
+                1,
+                [(2, {'group': 'group', 'user': 'user'})],
+                None,
+            ),
+
             # No optional columns - exact count error message
             (
                 [

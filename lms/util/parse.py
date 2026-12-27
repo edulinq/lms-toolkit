@@ -65,11 +65,13 @@ def read_table(
         ) -> typing.List[typing.Tuple[int, typing.Dict[str, str]]]:
     """
     Read a delimited table file with an optional, automatically detected header row.
-    A row is treated as a header when at least one cell matches a known column name (ignoring case) and no cell parses as a number via float().
+    When skip_rows is 0, a row is treated as a header when at least one cell matches a known column name
+    (ignoring case) and no cell parses as a number via float().
+    Trailing empty header cells are ignored when checking row width.
     As a limitation, a header containing a numeric cell is read as data,
     and a first data row with a known column name and no numeric cell is read as a header.
     All header names are lowercased before matching.
-    When no header is present, columns must be ordered as required_columns followed by optional_columns.
+    When skip_rows > 0 or no header is present, columns must be ordered as required_columns followed by optional_columns.
     Blank lines are skipped while keeping real 1-based line numbers, and skip_rows counts non-blank rows.
     Returns a list of (line_number, row_dict) tuples mapping lowercased column names to stripped cell values.
     """
@@ -99,11 +101,13 @@ def read_table(
 
         parts = [part.strip() for part in line.split(delim)]
 
-        if (not checked_header):
+        if ((not checked_header) and (skip_rows == 0)):
             checked_header = True
             header_indices = _parse_table_header(path, lineno, parts, required_names, known_name_set)
             if (header_indices is not None):
                 header_len = len(parts)
+                while ((header_len > 0) and (parts[header_len - 1] == '')):
+                    header_len -= 1
                 continue
 
         if (header_indices is not None):
@@ -152,7 +156,7 @@ def _parse_table_header(
 
     missing = [name for name in required_names if (name not in indices)]
     if (len(missing) > 0):
-        raise ValueError(f"File '{path}' line {lineno} is missing required header(s): {missing}.")
+        raise ValueError(f"File '{path}' line {lineno} is missing required header(s): {missing}. This line was read as a header.")
 
     return indices
 
