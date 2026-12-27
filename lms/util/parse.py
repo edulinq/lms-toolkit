@@ -59,19 +59,28 @@ def optional_float(raw_value: typing.Any, label: str = 'field',
 def read_table(
         path: str,
         required_columns: typing.Sequence[str],
-        optional_columns: typing.Sequence[str] = (),
+        optional_columns: typing.Union[typing.Sequence[str], None] = None,
         skip_rows: int = 0,
         delim: str = DEFAULT_TABLE_DELIM,
         ) -> typing.List[typing.Tuple[int, typing.Dict[str, str]]]:
     """
     Read a delimited table file with an optional, automatically detected header row.
-    Blank lines are skipped while preserving real 1-based line numbers in the returned tuples.
+    A row is treated as a header when at least one cell matches a known column name (ignoring case) and no cell parses as a number via float().
+    As a limitation, a header containing a numeric cell is read as data,
+    and a first data row with a known column name and no numeric cell is read as a header.
+    All header names are lowercased before matching.
+    When no header is present, columns must be ordered as required_columns followed by optional_columns.
+    Blank lines are skipped while keeping real 1-based line numbers, and skip_rows counts non-blank rows.
+    Returns a list of (line_number, row_dict) tuples mapping lowercased column names to stripped cell values.
     """
+
+    if (optional_columns is None):
+        optional_columns = []
 
     required_names = [column.lower() for column in required_columns]
     optional_names = [column.lower() for column in optional_columns]
-    expected_names = required_names + optional_names
-    allowed_names = set(expected_names)
+    ordered_names = required_names + optional_names
+    known_name_set = set(ordered_names)
 
     contents = edq.util.dirent.read_file(path, strip = False)
     rows: typing.List[typing.Tuple[int, typing.Dict[str, str]]] = []
@@ -92,7 +101,7 @@ def read_table(
 
         if (not checked_header):
             checked_header = True
-            header_indices = _parse_table_header(path, lineno, parts, required_names, allowed_names)
+            header_indices = _parse_table_header(path, lineno, parts, required_names, known_name_set)
             if (header_indices is not None):
                 header_len = len(parts)
                 continue
@@ -100,7 +109,7 @@ def read_table(
         if (header_indices is not None):
             row = _map_header_row(path, lineno, parts, header_indices, header_len, required_names)
         else:
-            row = _map_positional_row(path, lineno, parts, expected_names, len(required_names))
+            row = _map_positional_row(path, lineno, parts, ordered_names, len(required_names))
 
         rows.append((lineno, row))
 
@@ -111,29 +120,39 @@ def _parse_table_header(
         lineno: int,
         parts: typing.List[str],
         required_names: typing.Sequence[str],
-        allowed_names: typing.Set[str],
+        known_name_set: typing.Set[str],
         ) -> typing.Union[typing.Dict[str, int], None]:
-    """ Detect and parse a header row; return None if the row is not a header. """
+    """
+    Detect and parse a header row using the known column names (ignoring case).
+    A row is treated as a header only when at least one cell matches a known name and no cell parses as a number via float().
+    Returns a dict mapping each known lowercased header name to its 0-based column index, or None if the row is not a header.
+    """
 
     normalized = [part.lower() for part in parts]
-    matches = [name for name in normalized if (name in allowed_names)]
-    min_matches = min(2, len(required_names))
-    if (len(matches) < min_matches):
+    if (not any(name in known_name_set for name in normalized)):
         return None
+
+    # Data rows (such as scores) often contain numbers, so any numeric cell rules out a header.
+    for value in normalized:
+        try:
+            float(value)
+            return None
+        except ValueError:
+            continue
 
     indices: typing.Dict[str, int] = {}
     for (index, name) in enumerate(normalized):
-        if (name not in allowed_names):
+        if (name not in known_name_set):
             continue
 
         if (name in indices):
-            raise ValueError(f"File '{path}' line {lineno} has duplicate column: '{name}'.")
+            raise ValueError(f"File '{path}' line {lineno} has duplicate header: '{name}'.")
 
         indices[name] = index
 
     missing = [name for name in required_names if (name not in indices)]
     if (len(missing) > 0):
-        raise ValueError(f"File '{path}' line {lineno} is missing required column(s): {missing}.")
+        raise ValueError(f"File '{path}' line {lineno} is missing required header(s): {missing}.")
 
     return indices
 
@@ -145,8 +164,12 @@ def _map_header_row(
         header_len: int,
         required_names: typing.Sequence[str],
         ) -> typing.Dict[str, str]:
-    """ Map a data row using a parsed header index map. """
+    """
+    Map a data row using a parsed header index map.
+    Returns a dict mapping lowercased header names to stripped cell values.
+    """
 
+    # Spreadsheet exports sometimes leave trailing empty/whitespace cells past the header width.
     if (len(parts) > header_len):
         if (any(value != '' for value in parts[header_len:])):
             raise ValueError(f"File '{path}' line {lineno} has the incorrect number of values. Expecting {header_len}, found {len(parts)}.")
@@ -165,12 +188,15 @@ def _map_positional_row(
         path: str,
         lineno: int,
         parts: typing.List[str],
-        expected_names: typing.Sequence[str],
+        ordered_names: typing.Sequence[str],
         min_cols: int,
         ) -> typing.Dict[str, str]:
-    """ Map a data row positionally when no header row is present. """
+    """
+    Map a data row positionally in the order given by ordered_names when no header row is present.
+    Returns a dict mapping lowercased column names to stripped cell values.
+    """
 
-    max_cols = len(expected_names)
+    max_cols = len(ordered_names)
     if ((len(parts) < min_cols) or (len(parts) > max_cols)):
         expected_label = str(min_cols)
         if (min_cols != max_cols):
@@ -180,6 +206,6 @@ def _map_positional_row(
 
     row: typing.Dict[str, str] = {}
     for (index, value) in enumerate(parts):
-        row[expected_names[index]] = value
+        row[ordered_names[index]] = value
 
     return row

@@ -1,4 +1,3 @@
-import re
 import typing
 
 import edq.testing.unittest
@@ -12,9 +11,9 @@ class TestParse(edq.testing.unittest.BaseTest):
     def test_read_table_base(self) -> None:
         """ Test reading table files with optional headers and column ordering. """
 
-        # [(contents, required_columns, optional_columns, skip_rows, expected, error_substring), ...]
+        # [(rows, required_columns, optional_columns, skip_rows, expected, error_substring), ...]
         test_cases: typing.List[typing.Tuple[
-            str,
+            typing.List[typing.List[str]],
             typing.List[str],
             typing.List[str],
             int,
@@ -23,7 +22,7 @@ class TestParse(edq.testing.unittest.BaseTest):
         ]] = [
             # Empty file
             (
-                '',
+                [],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -33,7 +32,9 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # No header - all columns in order
             (
-                'alice@test.edulinq.org\t1.0\tgood\n',
+                [
+                    ['alice@test.edulinq.org', '1.0', 'good'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -43,7 +44,9 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # No header - optional column omitted
             (
-                'alice@test.edulinq.org\t1.0\n',
+                [
+                    ['alice@test.edulinq.org', '1.0'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -53,7 +56,9 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # No header - trailing tab keeps empty value
             (
-                'alice@test.edulinq.org\t\n',
+                [
+                    ['alice@test.edulinq.org', ''],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -63,7 +68,9 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # No header - single matching cell is not treated as a header
             (
-                'user\t1.0\n',
+                [
+                    ['user', '1.0'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -71,7 +78,9 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
             (
-                'alice@test.edulinq.org\t1.0\tcomment\n',
+                [
+                    ['alice@test.edulinq.org', '1.0', 'comment'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -81,7 +90,9 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # No header - wrong column count
             (
-                '1.0\n',
+                [
+                    ['1.0'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -89,7 +100,9 @@ class TestParse(edq.testing.unittest.BaseTest):
                 'incorrect number of values. Expecting 2-3, found 1.',
             ),
             (
-                'alice@test.edulinq.org\t1.0\tfoo\textra\n',
+                [
+                    ['alice@test.edulinq.org', '1.0', 'foo', 'extra'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -99,7 +112,10 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # Header - all columns in order (case-insensitive)
             (
-                'User\tSCORE\tcomment\nalice@test.edulinq.org\t1.0\tgood\n',
+                [
+                    ['User', 'SCORE', 'comment'],
+                    ['alice@test.edulinq.org', '1.0', 'good'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -109,7 +125,10 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # Header - all columns out of order
             (
-                'Comment\tScore\tUser\ngood\t1.0\talice@test.edulinq.org\n',
+                [
+                    ['Comment', 'Score', 'User'],
+                    ['good', '1.0', 'alice@test.edulinq.org'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -119,7 +138,10 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # Header - missing optional column, in order
             (
-                'User\tScore\nalice@test.edulinq.org\t1.0\n',
+                [
+                    ['User', 'Score'],
+                    ['alice@test.edulinq.org', '1.0'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -129,7 +151,10 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # Header - missing optional column, out of order
             (
-                'Score\tUser\n1.0\talice@test.edulinq.org\n',
+                [
+                    ['Score', 'User'],
+                    ['1.0', 'alice@test.edulinq.org'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -139,27 +164,36 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # Header - missing required column, in order
             (
-                'User\tComment\nalice@test.edulinq.org\tgood\n',
+                [
+                    ['User', 'Comment'],
+                    ['alice@test.edulinq.org', 'good'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
                 [],
-                "line 1 is missing required column(s): ['score'].",
+                "line 1 is missing required header(s): ['score'].",
             ),
 
             # Header - missing required column, out of order
             (
-                'Comment\tUser\ngood\talice@test.edulinq.org\n',
+                [
+                    ['Comment', 'User'],
+                    ['good', 'alice@test.edulinq.org'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
                 [],
-                "line 1 is missing required column(s): ['score'].",
+                "line 1 is missing required header(s): ['score'].",
             ),
 
             # Header - extra columns, in order
             (
-                'User\tScore\tExtra\tComment\nalice@test.edulinq.org\t1.0\tignore\tgood\n',
+                [
+                    ['User', 'Score', 'Extra', 'Comment'],
+                    ['alice@test.edulinq.org', '1.0', 'ignore', 'good'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -169,7 +203,10 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # Header - extra columns, out of order
             (
-                'Extra\tComment\tScore\tUser\nignore\tgood\t1.0\talice@test.edulinq.org\n',
+                [
+                    ['Extra', 'Comment', 'Score', 'User'],
+                    ['ignore', 'good', '1.0', 'alice@test.edulinq.org'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -179,17 +216,23 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # Header - duplicate known column
             (
-                'User\tUser\tScore\nalice\tbob\t1.0\n',
+                [
+                    ['User', 'User', 'Score'],
+                    ['alice', 'bob', '1.0'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
                 [],
-                "line 1 has duplicate column: 'user'.",
+                "line 1 has duplicate header: 'user'.",
             ),
 
             # Header - data row omits trailing optional column
             (
-                'User\tScore\tComment\nalice@test.edulinq.org\t1.0\n',
+                [
+                    ['User', 'Score', 'Comment'],
+                    ['alice@test.edulinq.org', '1.0'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -199,7 +242,10 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # Header - data row missing required column
             (
-                'Comment\tUser\tScore\ngood\talice@test.edulinq.org\n',
+                [
+                    ['Comment', 'User', 'Score'],
+                    ['good', 'alice@test.edulinq.org'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -209,7 +255,23 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # Header - data row has trailing empty value beyond header
             (
-                'User\tScore\nalice@test.edulinq.org\t1.0\t\n',
+                [
+                    ['User', 'Score'],
+                    ['alice@test.edulinq.org', '1.0', ''],
+                ],
+                ['user', 'score'],
+                ['comment'],
+                0,
+                [(2, {'user': 'alice@test.edulinq.org', 'score': '1.0'})],
+                None,
+            ),
+
+            # Header - data row has multiple trailing empty/whitespace values beyond header
+            (
+                [
+                    ['User', 'Score'],
+                    ['alice@test.edulinq.org', '1.0', '', '   ', ''],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -219,7 +281,10 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # Header - data row has more columns than header
             (
-                'User\tScore\nalice@test.edulinq.org\t1.0\textra\n',
+                [
+                    ['User', 'Score'],
+                    ['alice@test.edulinq.org', '1.0', 'extra'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -229,7 +294,15 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # Blank lines preserve real line numbers
             (
-                '\n\nUser\tScore\n\n\nalice@test.edulinq.org\t1.0\n\n',
+                [
+                    [],
+                    [],
+                    ['User', 'Score'],
+                    [],
+                    [],
+                    ['alice@test.edulinq.org', '1.0'],
+                    [],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 0,
@@ -239,7 +312,12 @@ class TestParse(edq.testing.unittest.BaseTest):
 
             # skip_rows skips non-blank header row and uses positional parsing
             (
-                '\nUser\tScore\tComment\n\n1.0\n',
+                [
+                    [],
+                    ['User', 'Score', 'Comment'],
+                    [],
+                    ['1.0'],
+                ],
                 ['user', 'score'],
                 ['comment'],
                 1,
@@ -247,9 +325,103 @@ class TestParse(edq.testing.unittest.BaseTest):
                 'line 4 has the incorrect number of values. Expecting 2-3, found 1.',
             ),
 
+            # Header - single or partial known header missing required column(s)
+            (
+                [
+                    ['user'],
+                ],
+                ['user', 'score'],
+                ['comment'],
+                0,
+                [],
+                "line 1 is missing required header(s): ['score'].",
+            ),
+            (
+                [
+                    ['comment'],
+                ],
+                ['user', 'score'],
+                ['comment'],
+                0,
+                [],
+                "line 1 is missing required header(s): ['user', 'score'].",
+            ),
+            (
+                [
+                    ['user', 'scroe'],
+                ],
+                ['user', 'score'],
+                ['comment'],
+                0,
+                [],
+                "line 1 is missing required header(s): ['score'].",
+            ),
+            (
+                [
+                    ['usr', 'scroe', 'comment'],
+                ],
+                ['user', 'score'],
+                ['comment'],
+                0,
+                [],
+                "line 1 is missing required header(s): ['user', 'score'].",
+            ),
+
+            # One-column table - with header
+            (
+                [
+                    ['user'],
+                    ['alice'],
+                ],
+                ['user'],
+                [],
+                0,
+                [(2, {'user': 'alice'})],
+                None,
+            ),
+
+            # One-column table - without header
+            (
+                [
+                    ['alice'],
+                ],
+                ['user'],
+                [],
+                0,
+                [(1, {'user': 'alice'})],
+                None,
+            ),
+
+            # No header - numeric cell rules out header (known limitation)
+            (
+                [
+                    ['user', 'score', '1'],
+                ],
+                ['user', 'score'],
+                ['comment'],
+                0,
+                [(1, {'user': 'user', 'score': 'score', 'comment': '1'})],
+                None,
+            ),
+
+            # Header - one required column missing with several optional columns present
+            (
+                [
+                    ['opt1', 'opt2', 'opt3'],
+                    ['a', 'b', 'c'],
+                ],
+                ['id'],
+                ['opt1', 'opt2', 'opt3'],
+                0,
+                [],
+                "line 1 is missing required header(s): ['id'].",
+            ),
+
             # No optional columns - exact count error message
             (
-                'group-1\n',
+                [
+                    ['group-1'],
+                ],
                 ['group', 'user'],
                 [],
                 0,
@@ -259,15 +431,27 @@ class TestParse(edq.testing.unittest.BaseTest):
         ]
 
         for (i, test_case) in enumerate(test_cases):
-            (contents, required_columns, optional_columns, skip_rows, expected, error_substring) = test_case
+            (rows, required_columns, optional_columns, skip_rows, expected, error_substring) = test_case
 
             with self.subTest(msg = f"Case {i}:"):
+                contents = ''
+                if (len(rows) > 0):
+                    contents = "\n".join(["\t".join(row) for row in rows]) + "\n"
+
                 path = edq.util.dirent.get_temp_path(suffix = '.tsv')
                 edq.util.dirent.write_file(path, contents, strip = False, newline = False)
 
-                if (error_substring is not None):
-                    with self.assertRaisesRegex(ValueError, re.escape(error_substring)):
-                        lms.util.parse.read_table(path, required_columns, optional_columns, skip_rows = skip_rows)
-                else:
+                try:
                     actual = lms.util.parse.read_table(path, required_columns, optional_columns, skip_rows = skip_rows)
-                    self.assertEqual(expected, actual)
+                except Exception as ex:
+                    error_string = self.format_error_string(ex)
+                    if (error_substring is None):
+                        self.fail(f"Unexpected error: '{error_string}'.")
+
+                    self.assertIn(error_substring, error_string, 'Error is not as expected.')
+                    continue
+
+                if (error_substring is not None):
+                    self.fail(f"Did not get expected error: '{error_substring}'.")
+
+                self.assertEqual(expected, actual)
