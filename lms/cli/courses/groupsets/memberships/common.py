@@ -1,45 +1,35 @@
 import typing
 
-import edq.util.dirent
-
 import lms.model.backend
 import lms.model.groups
+import lms.util.parse
 
 def load_group_memberships(
         backend: lms.model.backend.APIBackend,
         path: str,
-        skip_rows: bool,
+        skip_rows: int,
         ) -> typing.List[lms.model.groups.GroupMembership]:
-    """ Read a group membership TSV file. """
+    """
+    Read a group membership TSV file with an optional, automatically detected header row.
+    Header names are matched ignoring case; without a header, columns must be ordered as group followed by user.
+    Blank lines are skipped while keeping real 1-based line numbers, and skip_rows counts non-blank rows to skip.
+    Returns a list of GroupMembership objects parsed from the file.
+    """
 
     memberships: typing.List[lms.model.groups.GroupMembership] = []
 
-    with open(path, 'r', encoding = edq.util.dirent.DEFAULT_ENCODING) as file:
-        lineno = 0
-        real_rows = 0
-        for line in file:
-            lineno += 1
+    rows = lms.util.parse.read_table(path, ['group', 'user'], skip_rows = skip_rows)
+    for (lineno, row) in rows:
+        raw_group = row['group']
+        group_query = backend.parse_group_query(raw_group)
+        if (group_query is None):
+            raise ValueError(f"File '{path}' line {lineno} has a group query that could not be parsed: '{raw_group}'.")
 
-            if (line.strip() == ''):
-                continue
+        raw_user = row['user']
+        user_query = backend.parse_user_query(raw_user)
+        if (user_query is None):
+            raise ValueError(f"File '{path}' line {lineno} has a user query that could not be parsed: '{raw_user}'.")
 
-            real_rows += 1
-
-            if (real_rows <= skip_rows):
-                continue
-
-            parts = [part.strip() for part in line.split("\t")]
-            if (len(parts) != 2):
-                raise ValueError(f"File '{path}' line {lineno} has the incorrect number of values. Expecting 2, found {len(parts)}.")
-
-            group_query = backend.parse_group_query(parts[0])
-            if (group_query is None):
-                raise ValueError(f"File '{path}' line {lineno} has a group query that could not be parsed: '{parts[0]}'.")
-
-            user_query = backend.parse_user_query(parts[1])
-            if (user_query is None):
-                raise ValueError(f"File '{path}' line {lineno} has a user query that could not be parsed: '{parts[1]}'.")
-
-            memberships.append(lms.model.groups.GroupMembership(group = group_query, user = user_query))
+        memberships.append(lms.model.groups.GroupMembership(group = group_query, user = user_query))
 
     return memberships

@@ -1,0 +1,4 @@
+Extra	User	Group
+ignored	extra-course-student-1	test_group_1
+ignored	extra-course-student-1	Group 1-1
+ignored	extra-course-student-3	Group 1-1
