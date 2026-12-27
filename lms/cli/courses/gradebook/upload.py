@@ -5,6 +5,7 @@ Upload a gradebook (as a table).
 import argparse
 import ast
 import sys
+import typing
 
 import edq.util.dirent
 
@@ -12,6 +13,7 @@ import lms.backend.instance
 import lms.cli.common
 import lms.cli.parser
 import lms.model.backend
+import lms.model.constants
 import lms.model.scores
 
 def run_cli(args: argparse.Namespace) -> int:
@@ -24,7 +26,7 @@ def run_cli(args: argparse.Namespace) -> int:
     if (course_query is None):
         return 1
 
-    gradebook = _load_gradebook(backend, args.path)
+    gradebook = _load_gradebook(backend, args.path, delim = config.table_delim)
 
     count = backend.courses_gradebook_resolve_and_upload(course_query, gradebook)
 
@@ -36,7 +38,14 @@ def run_cli(args: argparse.Namespace) -> int:
 def _load_gradebook(
         backend: lms.model.backend.APIBackend,
         path: str,
+        delim: typing.Union[str, None] = lms.model.constants.DEFAULT_TABLE_DELIM,
         ) -> lms.model.scores.Gradebook:
+    if (delim is None):
+        delim = lms.model.constants.DEFAULT_TABLE_DELIM
+
+    if (len(delim) == 0):
+        raise ValueError("Table delimiter cannot be empty.")
+
     assignments = []
     users = []
     scores = []
@@ -49,7 +58,7 @@ def _load_gradebook(
 
             lineno += 1
 
-            parts = [part.strip() for part in line.split("\t")]
+            parts = [part.strip() for part in line.split(delim)]
 
             # Process the assignment queries.
             if (lineno == 1):
@@ -113,6 +122,7 @@ def _get_parser() -> argparse.ArgumentParser:
     parser = lms.cli.parser.get_parser(__doc__.strip(),
             include_course = True,
             include_strict = True,
+            include_table_delim = True,
     )
 
     parser.add_argument('path', metavar = 'PATH',

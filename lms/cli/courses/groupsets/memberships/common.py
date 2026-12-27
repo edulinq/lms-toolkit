@@ -3,14 +3,22 @@ import typing
 import edq.util.dirent
 
 import lms.model.backend
+import lms.model.constants
 import lms.model.groups
 
 def load_group_memberships(
         backend: lms.model.backend.APIBackend,
         path: str,
         skip_rows: bool,
+        delim: typing.Union[str, None] = lms.model.constants.DEFAULT_TABLE_DELIM,
         ) -> typing.List[lms.model.groups.GroupMembership]:
-    """ Read a group membership TSV file. """
+    """ Read a delimited group membership file. """
+
+    if (delim is None):
+        delim = lms.model.constants.DEFAULT_TABLE_DELIM
+
+    if (len(delim) == 0):
+        raise ValueError("Table delimiter cannot be empty.")
 
     memberships: typing.List[lms.model.groups.GroupMembership] = []
 
@@ -28,7 +36,7 @@ def load_group_memberships(
             if (real_rows <= skip_rows):
                 continue
 
-            parts = [part.strip() for part in line.split("\t")]
+            parts = [part.strip() for part in line.split(delim)]
             if (len(parts) != 2):
                 raise ValueError(f"File '{path}' line {lineno} has the incorrect number of values. Expecting 2, found {len(parts)}.")
 

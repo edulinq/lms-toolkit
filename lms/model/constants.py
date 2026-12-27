@@ -5,6 +5,8 @@ SERVER_SLUG: str = '<edq-lms-backend-server>'
 HEADER_KEY_BACKEND: str = 'edq-lms-backend'
 HEADER_KEY_WRITE: str = 'edq-lms-write'
 
+DEFAULT_TABLE_DELIM: str = "\t"
+
 class BackendType(enum.Enum):
     """ The supported LMS backends. """
 

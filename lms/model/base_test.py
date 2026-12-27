@@ -2,10 +2,11 @@ import typing
 
 import edq.testing.unittest
 
+import lms.model.assignments
 import lms.model.base
+import lms.model.constants
 import lms.model.courses
 import lms.model.users
-import lms.model.assignments
 
 class TestBaseType(edq.testing.unittest.BaseTest):
     """ Test functonality of types derived from the base type. """
@@ -312,3 +313,97 @@ class TestBaseType(edq.testing.unittest.BaseTest):
             with self.subTest(msg = f"Case {i} ('{value}'):"):
                 actual = value.as_table_rows(**kwargs)
                 self.assertJSONEqual(expected, actual)
+
+    def test_base_list_to_output_format_table_delim(self) -> None:
+        """ Test table delimiter handling in base_list_to_output_format. """
+
+        values = [
+            lms.model.courses.Course(id = '123', name = 'Course 1'),
+            lms.model.courses.Course(id = '456', name = 'Course 2'),
+        ]
+
+        # [(values, output_format, kwargs, expected), ...]
+        test_cases: typing.List[typing.Tuple[
+            typing.Sequence[lms.model.base.BaseType],
+            lms.model.constants.OutputFormat,
+            typing.Dict[str, typing.Any],
+            str,
+        ]] = [
+            # Default tab delimiter
+            (
+                values,
+                lms.model.constants.OutputFormat.TABLE,
+                {},
+                "id\tname\n123\tCourse 1\n456\tCourse 2",
+            ),
+            # Explicit None falls back to default tab
+            (
+                values,
+                lms.model.constants.OutputFormat.TABLE,
+                {
+                    'table_delim': None,
+                },
+                "id\tname\n123\tCourse 1\n456\tCourse 2",
+            ),
+            # Comma delimiter
+            (
+                values,
+                lms.model.constants.OutputFormat.TABLE,
+                {
+                    'table_delim': ',',
+                },
+                "id,name\n123,Course 1\n456,Course 2",
+            ),
+            # Pipe delimiter with skip_headers
+            (
+                values,
+                lms.model.constants.OutputFormat.TABLE,
+                {
+                    'table_delim': '|',
+                    'skip_headers': True,
+                },
+                "123|Course 1\n456|Course 2",
+            ),
+            # Multi-char delimiter with pretty_headers
+            (
+                values,
+                lms.model.constants.OutputFormat.TABLE,
+                {
+                    'table_delim': ' | ',
+                    'pretty_headers': True,
+                },
+                "Id | Name\n123 | Course 1\n456 | Course 2",
+            ),
+            # Empty list with custom delimiter
+            (
+                [],
+                lms.model.constants.OutputFormat.TABLE,
+                {
+                    'table_delim': ',',
+                },
+                '',
+            ),
+            # Non-table text format ignores table_delim
+            (
+                [values[0]],
+                lms.model.constants.OutputFormat.TEXT,
+                {
+                    'table_delim': ',',
+                },
+                "id: 123\nname: Course 1",
+            ),
+        ]
+
+        for (i, test_case) in enumerate(test_cases):
+            (case_values, output_format, kwargs, expected) = test_case
+
+            with self.subTest(msg = f"Case {i}:"):
+                actual = lms.model.base.base_list_to_output_format(case_values, output_format, **kwargs)
+                self.assertEqual(expected, actual)
+
+    def test_base_list_to_table_empty_delim(self) -> None:
+        """ Verify that an empty table delimiter raises a ValueError. """
+
+        values = [lms.model.courses.Course(id = '123', name = 'Course 1')]
+        with self.assertRaisesRegex(ValueError, "Table delimiter cannot be empty."):
+            lms.model.base.base_list_to_table(values, delim = '')

@@ -39,6 +39,7 @@ def get_parser(description: str,
         include_net: bool = True,
         include_skip_rows: bool = False,
         include_strict: bool = False,
+        include_table_delim: bool = False,
         ) -> argparse.ArgumentParser:
     """
     Get an argument parser specialized for LMS Toolkit.
@@ -139,6 +140,14 @@ def get_parser(description: str,
         group.add_argument('--skip-headers', dest = 'skip_headers',
             action = 'store_true', default = False,
             help = 'Skip headers when outputting results, will not apply to all formats (default: %(default)s).')
+
+        group.add_argument('--table-delim', dest = 'table_delim',
+            action = 'store', type = str, default = lms.model.constants.DEFAULT_TABLE_DELIM,
+            help = 'The delimiter to use for table input and output (default: tab).')
+    elif (include_table_delim):
+        parser.add_argument('--table-delim', dest = 'table_delim',
+            action = 'store', type = str, default = lms.model.constants.DEFAULT_TABLE_DELIM,
+            help = 'The delimiter to use for table input and output (default: tab).')
 
     if (include_skip_rows):
         parser.add_argument('--skip-rows', dest = 'skip_rows',

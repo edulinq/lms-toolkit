@@ -25,7 +25,8 @@ def run_cli(args: argparse.Namespace) -> int:
     if (groupset_query is None):
         return 2
 
-    memberships = lms.cli.courses.groupsets.memberships.common.load_group_memberships(backend, args.path, args.skip_rows)
+    memberships = lms.cli.courses.groupsets.memberships.common.load_group_memberships(
+            backend, args.path, args.skip_rows, delim = config.table_delim)
 
     created_groups, counts = backend.courses_groupsets_memberships_resolve_and_add(course_query, groupset_query, memberships)
 
@@ -55,6 +56,7 @@ def _get_parser() -> argparse.ArgumentParser:
             include_group = True,
             include_skip_rows = True,
             include_strict = True,
+            include_table_delim = True,
     )
 
     parser.add_argument('path', metavar = 'PATH',

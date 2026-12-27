@@ -31,6 +31,7 @@ class Config(edq.config.app.BaseApplicationConfig):
             include_extra_fields: typing.Union[bool, None] = None,
             pretty_headers: typing.Union[bool, None] = None,
             skip_headers: typing.Union[bool, None] = None,
+            table_delim: typing.Union[str, None] = None,
             skip_rows: typing.Union[int, None] = None,
             strict: typing.Union[bool, None] = None,
             testing: typing.Union[bool, None] = None,
@@ -81,6 +82,9 @@ class Config(edq.config.app.BaseApplicationConfig):
 
         self.skip_headers: typing.Union[bool, None] = skip_headers
         """ Skip headers when outputting results, will not apply to all formats. """
+
+        self.table_delim: typing.Union[str, None] = table_delim
+        """ The delimiter to use for table input and output. """
 
         self.skip_rows: typing.Union[int, None] = skip_rows
         """ The number of header rows to skip. """

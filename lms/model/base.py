@@ -249,6 +249,7 @@ def base_list_to_output_format(
         skip_headers: bool = False,
         pretty_headers: bool = False,
         include_extra_fields: bool = False,
+        table_delim: typing.Union[str, None] = lms.model.constants.DEFAULT_TABLE_DELIM,
         **kwargs: typing.Any) -> str:
     """
     Convert a list of base types to a string representation.
@@ -272,6 +273,7 @@ def base_list_to_output_format(
         output = base_list_to_table(values,
                 skip_headers = skip_headers, pretty_headers = pretty_headers,
                 include_extra_fields = include_extra_fields,
+                delim = table_delim,
                 **kwargs)
     elif (output_format == lms.model.constants.OutputFormat.TEXT):
         output = base_list_to_text(values,
@@ -297,9 +299,15 @@ def base_list_to_json(values: typing.Sequence[BaseType],
 
 def base_list_to_table(values: typing.Sequence[BaseType],
         skip_headers: bool = False,
-        delim: str = "\t",
+        delim: typing.Union[str, None] = lms.model.constants.DEFAULT_TABLE_DELIM,
         **kwargs: typing.Any) -> str:
     """ Convert a list of base types to a table string representation. """
+
+    if (delim is None):
+        delim = lms.model.constants.DEFAULT_TABLE_DELIM
+
+    if (len(delim) == 0):
+        raise ValueError("Table delimiter cannot be empty.")
 
     rows = []
 
