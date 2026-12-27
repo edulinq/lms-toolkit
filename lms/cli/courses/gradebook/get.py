@@ -24,12 +24,7 @@ def run_cli(args: argparse.Namespace) -> int:
 
     gradebook = backend.courses_gradebook_get(course_query, assignment_queries, user_queries)
 
-    output = lms.model.base.base_list_to_output_format([gradebook], config.output_format,
-            skip_headers = args.skip_headers,
-            pretty_headers = args.pretty_headers,
-            include_extra_fields = args.include_extra_fields,
-            extract_single_list = True,
-    )
+    output = lms.model.base.base_list_to_output_format([gradebook], extract_single_list = True, **vars(config))
 
     print(output)
 
