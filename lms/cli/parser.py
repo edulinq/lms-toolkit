@@ -19,6 +19,7 @@ ENV_CONFIG_PREFIX: str = 'EDQLMS__'
 DEFAULT_ENCRYPTION_KEY: str = 'EDQLMS'
 
 DEFAULT_SKIP_ROWS: int = 0
+DEFAULT_HEADER_MODE: str = lms.model.constants.HeaderMode.DETECT.value
 
 _set_exchanges_clean_response_func: bool = True  # pylint: disable=invalid-name
 """
@@ -143,7 +144,16 @@ def get_parser(description: str,
     if (include_skip_rows):
         parser.add_argument('--skip-rows', dest = 'skip_rows',
             action = 'store', type = int, default = DEFAULT_SKIP_ROWS,
-            help = 'The number of header rows to skip (default: %(default)s).')
+            help = 'Number of non-empty lines to skip at the top. Blank lines are ignored and not counted.')
+
+        parser.add_argument('--header', dest = 'header',
+            action = 'store', type = str,
+            default = DEFAULT_HEADER_MODE,
+            choices = [choice.value for choice in lms.model.constants.HeaderMode],
+            help = ("How to handle a header row: "
+                    + "'detect' guesses a header when --skip-rows is 0 (default), "
+                    + "'yes' treats the first non-empty line after skipping as a header, "
+                    + "'no' treats every non-empty line after skipping as data."))
 
     if (include_strict):
         parser.add_argument('--strict', dest = 'strict',

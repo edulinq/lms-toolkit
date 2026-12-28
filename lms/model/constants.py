@@ -18,3 +18,10 @@ class OutputFormat(enum.Enum):
     JSON = 'json'
     TABLE = 'table'
     TEXT = 'text'
+
+class HeaderMode(enum.Enum):
+    """ How to handle a header row when reading delimited table input. """
+
+    DETECT = 'detect'
+    YES = 'yes'
+    NO = 'no'

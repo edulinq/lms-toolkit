@@ -3,6 +3,7 @@ import typing
 import edq.testing.unittest
 import edq.util.dirent
 
+import lms.model.constants
 import lms.util.parse
 
 class TestParse(edq.testing.unittest.BaseTest):
@@ -469,6 +470,186 @@ class TestParse(edq.testing.unittest.BaseTest):
 
                 try:
                     actual = lms.util.parse.read_table(path, required_columns, optional_columns, skip_rows = skip_rows)
+                except Exception as ex:
+                    error_string = self.format_error_string(ex)
+                    if (error_substring is None):
+                        self.fail(f"Unexpected error: '{error_string}'.")
+
+                    self.assertIn(error_substring, error_string, 'Error is not as expected.')
+                    continue
+
+                if (error_substring is not None):
+                    self.fail(f"Did not get expected error: '{error_substring}'.")
+
+                self.assertEqual(expected, actual)
+
+    def test_read_table_header_modes(self) -> None:
+        """ Test explicit header modes ('detect', 'yes', 'no') with and without skip_rows and blank lines. """
+
+        # [(rows, required_columns, optional_columns, skip_rows, header, expected, error_substring), ...]
+        test_cases: typing.List[typing.Tuple[
+            typing.List[typing.List[str]],
+            typing.List[str],
+            typing.List[str],
+            int,
+            lms.model.constants.HeaderMode,
+            typing.List[typing.Tuple[int, typing.Dict[str, str]]],
+            typing.Union[str, None],
+        ]] = [
+            # yes - swapped columns and numeric extra header still treated as header
+            (
+                [
+                    ['Extra', '1', 'Score', 'User'],
+                    ['x', 'y', '95', 'alice'],
+                ],
+                ['user', 'score'],
+                ['comment'],
+                0,
+                lms.model.constants.HeaderMode.YES,
+                [(2, {'score': '95', 'user': 'alice'})],
+                None,
+            ),
+
+            # yes + skip_rows + blank lines - blanks ignored, skips title line, treats next line as header
+            (
+                [
+                    [],
+                    ['Title'],
+                    [],
+                    ['Score', 'User'],
+                    [],
+                    ['95', 'alice'],
+                ],
+                ['user', 'score'],
+                ['comment'],
+                1,
+                lms.model.constants.HeaderMode.YES,
+                [(6, {'score': '95', 'user': 'alice'})],
+                None,
+            ),
+
+            # yes - typo/unmatched header errors
+            (
+                [
+                    ['usr', 'scr'],
+                    ['alice', '95'],
+                ],
+                ['user', 'score'],
+                ['comment'],
+                0,
+                lms.model.constants.HeaderMode.YES,
+                [],
+                "line 1 is missing required header(s): ['user', 'score']. This line was read as a header.",
+            ),
+
+            # no - "group alice" read as data
+            (
+                [
+                    ['group', 'alice'],
+                ],
+                ['group', 'user'],
+                [],
+                0,
+                lms.model.constants.HeaderMode.NO,
+                [(1, {'group': 'group', 'user': 'alice'})],
+                None,
+            ),
+
+            # no - "group user" read as data
+            (
+                [
+                    ['group', 'user'],
+                    ['g2', 'bob'],
+                ],
+                ['group', 'user'],
+                [],
+                0,
+                lms.model.constants.HeaderMode.NO,
+                [
+                    (1, {'group': 'group', 'user': 'user'}),
+                    (2, {'group': 'g2', 'user': 'bob'}),
+                ],
+                None,
+            ),
+
+            # no + skip_rows + blank lines - blanks ignored, skips title line, reads remaining lines as data
+            (
+                [
+                    [],
+                    ['Title'],
+                    [],
+                    ['group', 'user'],
+                ],
+                ['group', 'user'],
+                [],
+                1,
+                lms.model.constants.HeaderMode.NO,
+                [(4, {'group': 'group', 'user': 'user'})],
+                None,
+            ),
+
+            # detect - "group alice" treated as header (missing 'user')
+            (
+                [
+                    ['group', 'alice'],
+                ],
+                ['group', 'user'],
+                [],
+                0,
+                lms.model.constants.HeaderMode.DETECT,
+                [],
+                "line 1 is missing required header(s): ['user']. This line was read as a header.",
+            ),
+
+            # detect - "group user" consumed as header
+            (
+                [
+                    ['group', 'user'],
+                    ['g2', 'bob'],
+                ],
+                ['group', 'user'],
+                [],
+                0,
+                lms.model.constants.HeaderMode.DETECT,
+                [(2, {'group': 'g2', 'user': 'bob'})],
+                None,
+            ),
+
+            # detect + skip_rows + blank lines - blanks ignored, skips title line, does not detect header
+            (
+                [
+                    [],
+                    ['Title'],
+                    [],
+                    ['User', 'Score'],
+                    ['alice', '95'],
+                ],
+                ['user', 'score'],
+                ['comment'],
+                1,
+                lms.model.constants.HeaderMode.DETECT,
+                [
+                    (4, {'user': 'User', 'score': 'Score'}),
+                    (5, {'user': 'alice', 'score': '95'}),
+                ],
+                None,
+            ),
+        ]
+
+        for (i, test_case) in enumerate(test_cases):
+            (rows, required_columns, optional_columns, skip_rows, header, expected, error_substring) = test_case
+
+            with self.subTest(msg = f"Case {i}:"):
+                contents = ''
+                if (len(rows) > 0):
+                    contents = "\n".join(["\t".join(row) for row in rows]) + "\n"
+
+                path = edq.util.dirent.get_temp_path(suffix = '.tsv')
+                edq.util.dirent.write_file(path, contents, strip = False, newline = False)
+
+                try:
+                    actual = lms.util.parse.read_table(path, required_columns, optional_columns,
+                            skip_rows = skip_rows, header = header)
                 except Exception as ex:
                     error_string = self.format_error_string(ex)
                     if (error_substring is None):

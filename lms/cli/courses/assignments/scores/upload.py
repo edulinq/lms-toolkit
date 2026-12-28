@@ -11,6 +11,7 @@ import lms.backend.instance
 import lms.cli.common
 import lms.cli.parser
 import lms.model.backend
+import lms.model.constants
 import lms.model.scores
 import lms.model.users
 import lms.util.parse
@@ -29,7 +30,7 @@ def run_cli(args: argparse.Namespace) -> int:
     if (assignment_query is None):
         return 2
 
-    scores = _load_scores(backend, args.path, args.skip_rows)
+    scores = _load_scores(backend, args.path, args.skip_rows, args.header)
 
     count = backend.courses_assignments_scores_resolve_and_upload(course_query, assignment_query, scores)
 
@@ -42,10 +43,11 @@ def _load_scores(
         backend: lms.model.backend.APIBackend,
         path: str,
         skip_rows: int,
+        header: typing.Union[lms.model.constants.HeaderMode, str] = lms.model.constants.HeaderMode.DETECT,
         ) -> typing.Dict[lms.model.users.UserQuery, lms.model.scores.ScoreFragment]:
     scores = {}
 
-    rows = lms.util.parse.read_table(path, ['user', 'score'], ['comment'], skip_rows = skip_rows)
+    rows = lms.util.parse.read_table(path, ['user', 'score'], ['comment'], skip_rows = skip_rows, header = header)
     for (lineno, row) in rows:
         raw_user = row['user']
         user_query = backend.parse_user_query(raw_user)
