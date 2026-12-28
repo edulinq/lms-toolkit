@@ -3,6 +3,7 @@ import http
 import re
 import typing
 
+import bs4
 import html2text
 
 import edq.net.request
@@ -12,6 +13,10 @@ import requests
 
 DEFAULT_PAGE_SIZE: int = 95
 HEADER_LINK: str = 'Link'
+
+# Equations are swapped out for these markers while the rest of the HTML is converted.
+EQUATION_MARKER_PREFIX: str = '__LMSEQUATIONMARKER'
+EQUATION_MARKER_SUFFIX: str = 'END__'
 
 def fetch_next_canvas_link(response: requests.Response) -> typing.Union[str, None]:
     """
@@ -126,10 +131,16 @@ def html_to_markdown(html: typing.Union[str, None], replace_placeholders: bool =
     We intend for the resulting markdown to have a little HTML as possible.
     This is an impossible task, but we want to do our best.
     If `replace_placeholders` is true, then Canvas placeholders (e.g., `[blank]`) will be replaced with Quiz Composer placeholders.
+    Equations made by the Quiz Composer are converted back into Quiz Composer math (`$ ... $` and `$$ ... $$`).
+
+    While the rest of the HTML is converted, each equation is held in a text marker:
+    EQUATION_MARKER_PREFIX, the equation's index, then EQUATION_MARKER_SUFFIX (e.g., `__LMSEQUATIONMARKER0END__`).
     """
 
     if (html is None):
         return ''
+
+    html, equations = _extract_equations(html)
 
     converter = html2text.HTML2Text()
 
@@ -147,4 +158,46 @@ def html_to_markdown(html: typing.Union[str, None], replace_placeholders: bool =
     if (replace_placeholders):
         text = re.sub(r'\[(\w+?)\](?!\()', r'<placeholder>\1</placeholder>', text)
 
+    # Restore the equations last, so the steps above do not change them.
+    pattern = EQUATION_MARKER_PREFIX + r'(\d+)' + EQUATION_MARKER_SUFFIX
+    text = re.sub(pattern, lambda match: equations[int(match.group(1))], text)
+
     return text
+
+def _extract_equations(html: str) -> typing.Tuple[str, typing.List[str]]:
+    """
+    Replace the equations made by the Quiz Composer (`qg-math` elements) with text markers.
+    Return the new HTML and the Quiz Composer markdown for each equation (in marker order).
+
+    A marker is EQUATION_MARKER_PREFIX, the equation's index, then EQUATION_MARKER_SUFFIX,
+    e.g., `__LMSEQUATIONMARKER0END__` for the first equation.
+
+    KaTeX keeps the original TeX in an `annotation` element.
+    Without KaTeX, the Quiz Composer puts the TeX in a `code` element.
+    """
+
+    if ('qg-math' not in html):
+        return html, []
+
+    document = bs4.BeautifulSoup(html, 'html.parser')
+
+    equations: typing.List[str] = []
+    for element in document.select('.qg-math'):
+        annotation = element.select_one('annotation[encoding="application/x-tex"]')
+        if (annotation is not None):
+            tex = annotation.get_text().strip()
+        else:
+            tex = element.get_text().strip()
+
+        marker = f"{EQUATION_MARKER_PREFIX}{len(equations)}{EQUATION_MARKER_SUFFIX}"
+
+        # The Quiz Composer uses a paragraph for block equations, and a span for inline ones.
+        if (element.name == 'p'):
+            equations.append(f"$$\n{tex}\n$$")
+        else:
+            equations.append(f"$ {tex} $")
+
+        # Only replace the contents, so a block equation stays in its own paragraph.
+        element.string = marker
+
+    return str(document), equations
