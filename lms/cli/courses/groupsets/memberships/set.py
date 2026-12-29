@@ -67,7 +67,7 @@ def _get_parser() -> argparse.ArgumentParser:
 
     parser.add_argument('path', metavar = 'PATH',
         action = 'store', type = str,
-        help = 'Path to a TSV file where each row has 2 columns: group query and user query.')
+        help = 'Path to a TSV file with required columns group and user (in that order without a header).')
 
     return parser
 

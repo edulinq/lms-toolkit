@@ -19,13 +19,21 @@ ENV_CONFIG_PREFIX: str = 'EDQLMS__'
 DEFAULT_ENCRYPTION_KEY: str = 'EDQLMS'
 
 DEFAULT_SKIP_ROWS: int = 0
-DEFAULT_HEADER_MODE: str = lms.model.constants.HeaderMode.DETECT.value
 
 _set_exchanges_clean_response_func: bool = True  # pylint: disable=invalid-name
 """
 Whether to set the exchanges clean function when creating the parser.
 This may be disabled for testing.
 """
+
+def _parse_header_mode(raw_value: str) -> lms.model.constants.HeaderMode:
+    """ Parse a CLI header mode string into a HeaderMode value. """
+
+    try:
+        return lms.model.constants.HeaderMode(raw_value)
+    except ValueError as ex:
+        choices = ', '.join(choice.value for choice in lms.model.constants.HeaderMode)
+        raise argparse.ArgumentTypeError(f"Invalid header mode '{raw_value}'. Choose from: {choices}.") from ex
 
 def get_parser(description: str,
         include_server: bool = True,
@@ -144,16 +152,19 @@ def get_parser(description: str,
     if (include_skip_rows):
         parser.add_argument('--skip-rows', dest = 'skip_rows',
             action = 'store', type = int, default = DEFAULT_SKIP_ROWS,
-            help = 'Number of non-empty lines to skip at the top. Blank lines are ignored and not counted.')
+            help = 'Number of non-blank lines to skip at the top of the file (default: %(default)s). Blank lines are ignored and not counted.')
 
+        header_choices = ','.join(choice.value for choice in lms.model.constants.HeaderMode)
+        default_header = lms.model.constants.HeaderMode.DETECT
         parser.add_argument('--header', dest = 'header',
-            action = 'store', type = str,
-            default = DEFAULT_HEADER_MODE,
-            choices = [choice.value for choice in lms.model.constants.HeaderMode],
-            help = ("How to handle a header row: "
-                    + "'detect' guesses a header when --skip-rows is 0 (default), "
-                    + "'yes' treats the first non-empty line after skipping as a header, "
-                    + "'no' treats every non-empty line after skipping as data."))
+            action = 'store', type = _parse_header_mode,
+            default = default_header,
+            metavar = f"{{{header_choices}}}",
+            help = ("Whether the remaining input after skipping blank lines and --skip-rows has a header row: "
+                    "`detect` guesses from the first remaining non-blank line, "
+                    "`yes` treats that line as a header, "
+                    "`no` treats every remaining non-blank line as data "
+                    f"(default: {default_header.value})."))
 
     if (include_strict):
         parser.add_argument('--strict', dest = 'strict',

@@ -9,13 +9,12 @@ def load_group_memberships(
         backend: lms.model.backend.APIBackend,
         path: str,
         skip_rows: int,
-        header: typing.Union[lms.model.constants.HeaderMode, str] = lms.model.constants.HeaderMode.DETECT,
+        header: lms.model.constants.HeaderMode,
         ) -> typing.List[lms.model.groups.GroupMembership]:
     """
-    Read a group membership TSV file using the requested header mode ('detect', 'yes', or 'no').
-    Header names are matched ignoring case; without a header, columns must be ordered as group followed by user.
-    Blank lines are skipped while keeping real 1-based line numbers, and skip_rows counts non-empty lines to skip.
-    Returns a list of GroupMembership objects parsed from the file.
+    Read a group membership TSV file with required columns `group` and `user`.
+    Without a header row, columns must be ordered as `group` followed by `user`.
+    See `lms.util.parse.read_table` for blank-line, `skip_rows`, and `header` parsing rules.
     """
 
     memberships: typing.List[lms.model.groups.GroupMembership] = []

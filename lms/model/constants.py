@@ -20,7 +20,7 @@ class OutputFormat(enum.Enum):
     TEXT = 'text'
 
 class HeaderMode(enum.Enum):
-    """ How to handle a header row when reading delimited table input. """
+    """ Whether delimited table input has a header row. """
 
     DETECT = 'detect'
     YES = 'yes'

@@ -30,7 +30,7 @@ def run_cli(args: argparse.Namespace) -> int:
     if (assignment_query is None):
         return 2
 
-    scores = _load_scores(backend, args.path, args.skip_rows, args.header)
+    scores = _load_scores(backend, args.path, args.skip_rows, header = args.header)
 
     count = backend.courses_assignments_scores_resolve_and_upload(course_query, assignment_query, scores)
 
@@ -43,7 +43,7 @@ def _load_scores(
         backend: lms.model.backend.APIBackend,
         path: str,
         skip_rows: int,
-        header: typing.Union[lms.model.constants.HeaderMode, str] = lms.model.constants.HeaderMode.DETECT,
+        header: lms.model.constants.HeaderMode,
         ) -> typing.Dict[lms.model.users.UserQuery, lms.model.scores.ScoreFragment]:
     scores = {}
 
@@ -84,7 +84,7 @@ def _get_parser() -> argparse.ArgumentParser:
 
     parser.add_argument('path', metavar = 'PATH',
         action = 'store', type = str,
-        help = 'Path to a TSV file where each row has 2-3 columns: user query, score, and comment (optional).')
+        help = 'Path to a TSV file with required columns user and score, and optional column comment (in that order without a header).')
 
     return parser
 

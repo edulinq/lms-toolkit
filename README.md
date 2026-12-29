@@ -175,9 +175,19 @@ All groups must exist within a group set.
 ### TSV Files
 
 Various operations may require [TSV files](https://en.wikipedia.org/wiki/Tab-separated_values) (tab-separated files) as input.
-When used, they are usually paired with a `--skip-rows` option to allow you to skip the desired number of header rows
-(the default value is generally 0).
-Empty lines are ignored, and will not be counted against the `--skip-rows` count.
+Blank lines (empty, whitespace-only, or delimiter-only rows) are ignored and are not counted against `--skip-rows`,
+while error messages preserve 1-based line numbers from the original file.
+
+Use `--skip-rows` (default: `0`) to skip the first N non-blank lines at the top of the file before reading headers or data.
+
+Commands that support optional headers (such as score upload and group set membership commands) also accept `--header {detect,yes,no}` (default: `detect`),
+which applies to the remaining non-blank lines after `--skip-rows`:
+ - `detect` -- guesses whether the first remaining non-blank line is a header by checking if any non-empty cell matches a known column name (ignoring case).
+               Note that a data row whose value matches a known column name (for example, `group<tab>alice`) will be read as a header unless `--header no` is passed.
+ - `yes` -- treats the first remaining non-blank line as a header row (extra unknown columns are ignored, and columns may be in any order).
+ - `no` -- treats every remaining non-blank line as data, using the command's documented positional column order.
+
+See `lms.util.parse.read_table` in the API reference for the full parsing rules and edge cases.
 
 ## CLI Tools
 
