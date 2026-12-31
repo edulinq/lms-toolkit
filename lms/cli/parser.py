@@ -143,7 +143,19 @@ def get_parser(description: str,
     if (include_skip_rows):
         parser.add_argument('--skip-rows', dest = 'skip_rows',
             action = 'store', type = int, default = DEFAULT_SKIP_ROWS,
-            help = 'The number of header rows to skip (default: %(default)s).')
+            help = 'Number of non-blank lines to skip at the top of the file (default: %(default)s). Blank lines are ignored and not counted.')
+
+        header_choices = ','.join(choice.value for choice in lms.model.constants.HeaderMode)
+        default_header = lms.model.constants.DEFAULT_HEADER_MODE
+        parser.add_argument('--header', dest = 'header',
+            action = 'store', type = _parse_header_mode,
+            default = default_header,
+            metavar = f"{{{header_choices}}}",
+            help = ("Whether the remaining input (after --skip-rows) has a header row: "
+                    f"'{lms.model.constants.HeaderMode.DETECT.value}' guesses from the first remaining line, "
+                    f"'{lms.model.constants.HeaderMode.YES.value}' treats it as a header, "
+                    f"'{lms.model.constants.HeaderMode.NO.value}' treats every remaining line as data "
+                    f"(default: {default_header.value})."))
 
     if (include_strict):
         parser.add_argument('--strict', dest = 'strict',
@@ -151,3 +163,12 @@ def get_parser(description: str,
             help = 'Enable strict mode, which is stricter about what counts as an error (default: %(default)s).')
 
     return typing.cast(argparse.ArgumentParser, parser)
+
+def _parse_header_mode(raw_value: str) -> lms.model.constants.HeaderMode:
+    """ Parse a CLI header mode string into a HeaderMode value. """
+
+    try:
+        return lms.model.constants.HeaderMode(raw_value)
+    except ValueError as ex:
+        choices = ', '.join(choice.value for choice in lms.model.constants.HeaderMode)
+        raise argparse.ArgumentTypeError(f"Invalid header mode '{raw_value}'. Choose from: {choices}.") from ex

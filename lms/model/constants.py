@@ -18,3 +18,12 @@ class OutputFormat(enum.Enum):
     JSON = 'json'
     TABLE = 'table'
     TEXT = 'text'
+
+class HeaderMode(enum.Enum):
+    """ Whether delimited table input has a header row. """
+
+    DETECT = 'detect'
+    YES = 'yes'
+    NO = 'no'
+
+DEFAULT_HEADER_MODE: HeaderMode = HeaderMode.DETECT

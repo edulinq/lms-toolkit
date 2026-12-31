@@ -7,14 +7,14 @@ import ast
 import sys
 import typing
 
-import edq.util.dirent
-
 import lms.backend.instance
 import lms.cli.common
 import lms.cli.parser
 import lms.model.backend
+import lms.model.constants
 import lms.model.scores
 import lms.model.users
+import lms.util.parse
 
 def run_cli(args: argparse.Namespace) -> int:
     """ Run the CLI. """
@@ -30,7 +30,7 @@ def run_cli(args: argparse.Namespace) -> int:
     if (assignment_query is None):
         return 2
 
-    scores = _load_scores(backend, args.path, args.skip_rows)
+    scores = _load_scores(backend, args.path, args.skip_rows, args.header)
 
     count = backend.courses_assignments_scores_resolve_and_upload(course_query, assignment_query, scores)
 
@@ -42,44 +42,30 @@ def run_cli(args: argparse.Namespace) -> int:
 def _load_scores(
         backend: lms.model.backend.APIBackend,
         path: str,
-        skip_rows: bool,
+        skip_rows: int,
+        header: lms.model.constants.HeaderMode,
         ) -> typing.Dict[lms.model.users.UserQuery, lms.model.scores.ScoreFragment]:
     scores = {}
 
-    with open(path, 'r', encoding = edq.util.dirent.DEFAULT_ENCODING) as file:
-        lineno = 0
-        real_rows = 0
-        for line in file:
-            lineno += 1
+    rows = lms.util.parse.read_table(path, ['user', 'score'], ['comment'], skip_rows = skip_rows, header = header)
+    for (lineno, row) in rows:
+        raw_user = row['user']
+        user_query = backend.parse_user_query(raw_user)
+        if (user_query is None):
+            raise ValueError(f"File '{path}' line {lineno} has a user query that could not be parsed: '{raw_user}'.")
 
-            if (line.strip() == ''):
-                continue
+        raw_score = row['score']
+        score = None
+        if (raw_score != ''):
+            try:
+                score = float(ast.literal_eval(raw_score))
+            except Exception:
+                raise ValueError(  # pylint: disable=raise-missing-from
+                    f"File '{path}' line {lineno} has a score that cannot be converted to a number: '{raw_score}'.")
 
-            real_rows += 1
+        comment = row.get('comment')
 
-            if (real_rows <= skip_rows):
-                continue
-
-            parts = [part.strip() for part in line.split("\t")]
-            if (len(parts) not in [2, 3]):
-                raise ValueError(f"File '{path}' line {lineno} has the incorrect number of values. Expecting 2-3, found {len(parts)}.")
-
-            user_query = backend.parse_user_query(parts[0])
-            if (user_query is None):
-                raise ValueError(f"File '{path}' line {lineno} has a user query that could not be parsed: '{parts[0]}'.")
-
-            score = None
-            if (parts[1] != ''):
-                try:
-                    score = float(ast.literal_eval(parts[1]))
-                except Exception:
-                    raise ValueError(f"File '{path}' line {lineno} has a score that cannot be converted to a number: '{parts[1]}'.")  # pylint: disable=raise-missing-from
-
-            comment = None
-            if (len(parts) == 3):
-                comment = parts[2]
-
-            scores[user_query] = lms.model.scores.ScoreFragment(score = score, comment = comment)
+        scores[user_query] = lms.model.scores.ScoreFragment(score = score, comment = comment)
 
     return scores
 
@@ -99,7 +85,7 @@ def _get_parser() -> argparse.ArgumentParser:
 
     parser.add_argument('path', metavar = 'PATH',
         action = 'store', type = str,
-        help = 'Path to a TSV file where each row has 2-3 columns: user query, score, and comment (optional).')
+        help = "Path to a TSV file with required columns 'user' and 'score', and optional column 'comment'.")
 
     return parser
 
