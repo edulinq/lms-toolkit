@@ -25,3 +25,5 @@ class HeaderMode(enum.Enum):
     DETECT = 'detect'
     YES = 'yes'
     NO = 'no'
+
+DEFAULT_HEADER_MODE: HeaderMode = HeaderMode.DETECT

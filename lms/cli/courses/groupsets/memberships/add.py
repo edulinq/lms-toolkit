@@ -25,7 +25,7 @@ def run_cli(args: argparse.Namespace) -> int:
     if (groupset_query is None):
         return 2
 
-    memberships = lms.cli.courses.groupsets.memberships.common.load_group_memberships(backend, args.path, args.skip_rows, header = args.header)
+    memberships = lms.cli.courses.groupsets.memberships.common.load_group_memberships(backend, args.path, args.skip_rows, args.header)
 
     created_groups, counts = backend.courses_groupsets_memberships_resolve_and_add(course_query, groupset_query, memberships)
 
@@ -59,7 +59,7 @@ def _get_parser() -> argparse.ArgumentParser:
 
     parser.add_argument('path', metavar = 'PATH',
         action = 'store', type = str,
-        help = 'Path to a TSV file with required columns group and user (in that order without a header).')
+        help = "Path to a TSV file with required columns 'group' and 'user'.")
 
     return parser
 

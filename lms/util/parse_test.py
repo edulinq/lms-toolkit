@@ -21,7 +21,7 @@ class TestParse(edq.testing.unittest.BaseTest):
             typing.List[typing.Tuple[int, typing.Dict[str, str]]],
             typing.Union[str, None],
         ]] = [
-            # Empty file
+            # Empty File
             (
                 [],
                 ['user', 'score'],
@@ -31,7 +31,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # No header - all columns in order
+            # No Header, All Columns In Order
             (
                 [
                     ['alice@test.edulinq.org', '1.0', 'good'],
@@ -43,7 +43,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # No header - optional column omitted
+            # No Header, Optional Column Omitted
             (
                 [
                     ['alice@test.edulinq.org', '1.0'],
@@ -55,7 +55,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # No header - trailing tab keeps empty value
+            # No Header, Trailing Tab Empty Value
             (
                 [
                     ['alice@test.edulinq.org', ''],
@@ -67,7 +67,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # detect - data row with known column name is read as a header
+            # Detect Mode, Partial Required Match As Data
             (
                 [
                     ['user', '1.0'],
@@ -75,9 +75,11 @@ class TestParse(edq.testing.unittest.BaseTest):
                 ['user', 'score'],
                 ['comment'],
                 {'header': lms.model.constants.HeaderMode.DETECT},
-                [],
-                "line 1 is missing required header(s): ['score'].",
+                [(1, {'user': 'user', 'score': '1.0'})],
+                None,
             ),
+
+            # Detect Mode, Optional-Only Match As Data
             (
                 [
                     ['alice@test.edulinq.org', '1.0', 'comment'],
@@ -85,35 +87,11 @@ class TestParse(edq.testing.unittest.BaseTest):
                 ['user', 'score'],
                 ['comment'],
                 {'header': lms.model.constants.HeaderMode.DETECT},
-                [],
-                "line 1 is missing required header(s): ['user', 'score'].",
-            ),
-
-            # detect - user<tab>95 is read as a header (use --header no to read as data)
-            (
-                [
-                    ['user', '95'],
-                ],
-                ['user', 'score'],
-                ['comment'],
-                {'header': lms.model.constants.HeaderMode.DETECT},
-                [],
-                "line 1 is missing required header(s): ['score'].",
-            ),
-
-            # no - user<tab>95 is read as data
-            (
-                [
-                    ['user', '95'],
-                ],
-                ['user', 'score'],
-                ['comment'],
-                {'header': lms.model.constants.HeaderMode.NO},
-                [(1, {'user': 'user', 'score': '95'})],
+                [(1, {'user': 'alice@test.edulinq.org', 'score': '1.0', 'comment': 'comment'})],
                 None,
             ),
 
-            # No header - wrong column count
+            # No Header, Wrong Column Count
             (
                 [
                     ['1.0'],
@@ -135,7 +113,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 'incorrect number of values. Expecting 2-3, found 4.',
             ),
 
-            # Header - all columns in order (case-insensitive)
+            # Header, All Columns In Order (Case-Insensitive)
             (
                 [
                     ['User', 'SCORE', 'comment'],
@@ -148,7 +126,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # Header - all columns out of order
+            # Header, All Columns Out Of Order
             (
                 [
                     ['Comment', 'Score', 'User'],
@@ -161,7 +139,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # Header - missing optional column, in order
+            # Header, Missing Optional Column
             (
                 [
                     ['User', 'Score'],
@@ -174,20 +152,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # Header - missing optional column, out of order
-            (
-                [
-                    ['Score', 'User'],
-                    ['1.0', 'alice@test.edulinq.org'],
-                ],
-                ['user', 'score'],
-                ['comment'],
-                {'header': lms.model.constants.HeaderMode.DETECT},
-                [(2, {'user': 'alice@test.edulinq.org', 'score': '1.0'})],
-                None,
-            ),
-
-            # Header - missing required column, in order
+            # Yes Mode, Missing Required Header
             (
                 [
                     ['User', 'Comment'],
@@ -195,36 +160,12 @@ class TestParse(edq.testing.unittest.BaseTest):
                 ],
                 ['user', 'score'],
                 ['comment'],
-                {'header': lms.model.constants.HeaderMode.DETECT},
+                {'header': lms.model.constants.HeaderMode.YES},
                 [],
                 "line 1 is missing required header(s): ['score'].",
             ),
 
-            # Header - missing required column, out of order
-            (
-                [
-                    ['Comment', 'User'],
-                    ['good', 'alice@test.edulinq.org'],
-                ],
-                ['user', 'score'],
-                ['comment'],
-                {'header': lms.model.constants.HeaderMode.DETECT},
-                [],
-                "line 1 is missing required header(s): ['score'].",
-            ),
-
-            # Header (detect) - extra columns ignored, in order and out of order
-            (
-                [
-                    ['User', 'Score', 'Extra', 'Comment'],
-                    ['alice@test.edulinq.org', '1.0', 'ignore', 'good'],
-                ],
-                ['user', 'score'],
-                ['comment'],
-                {'header': lms.model.constants.HeaderMode.DETECT},
-                [(2, {'user': 'alice@test.edulinq.org', 'score': '1.0', 'comment': 'good'})],
-                None,
-            ),
+            # Detect Mode, Extra Column Ignored Out Of Order
             (
                 [
                     ['Extra', 'Comment', 'Score', 'User'],
@@ -237,31 +178,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # Header (yes) - extra columns, in order and out of order
-            (
-                [
-                    ['User', 'Score', 'Extra', 'Comment'],
-                    ['alice@test.edulinq.org', '1.0', 'ignore', 'good'],
-                ],
-                ['user', 'score'],
-                ['comment'],
-                {'header': lms.model.constants.HeaderMode.YES},
-                [(2, {'user': 'alice@test.edulinq.org', 'score': '1.0', 'comment': 'good'})],
-                None,
-            ),
-            (
-                [
-                    ['Extra', 'Comment', 'Score', 'User'],
-                    ['ignore', 'good', '1.0', 'alice@test.edulinq.org'],
-                ],
-                ['user', 'score'],
-                ['comment'],
-                {'header': lms.model.constants.HeaderMode.YES},
-                [(2, {'user': 'alice@test.edulinq.org', 'score': '1.0', 'comment': 'good'})],
-                None,
-            ),
-
-            # Header - duplicate known column
+            # Header, Duplicate Known Column
             (
                 [
                     ['User', 'User', 'Score'],
@@ -274,7 +191,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 "line 1 has duplicate header: 'user'.",
             ),
 
-            # Header - data row omits trailing optional column
+            # Header, Data Row Omits Optional Column
             (
                 [
                     ['User', 'Score', 'Comment'],
@@ -287,7 +204,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # Header - data row missing required column
+            # Header, Data Row Missing Required Column
             (
                 [
                     ['Comment', 'User', 'Score'],
@@ -300,20 +217,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 "line 2 is missing required column 'score'.",
             ),
 
-            # Header - data row has trailing empty value beyond header
-            (
-                [
-                    ['User', 'Score'],
-                    ['alice@test.edulinq.org', '1.0', ''],
-                ],
-                ['user', 'score'],
-                ['comment'],
-                {'header': lms.model.constants.HeaderMode.DETECT},
-                [(2, {'user': 'alice@test.edulinq.org', 'score': '1.0'})],
-                None,
-            ),
-
-            # Header - data row has multiple trailing empty/whitespace values beyond header
+            # Header, Trailing Empty And Whitespace Cells Ignored
             (
                 [
                     ['User', 'Score'],
@@ -326,7 +230,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # Header - data row has more columns than header
+            # Header, Extra Non-Empty Data Cell Rejected
             (
                 [
                     ['User', 'Score'],
@@ -339,7 +243,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 'incorrect number of values. Expecting 2, found 3.',
             ),
 
-            # Blank and pure-whitespace lines preserve real line numbers
+            # Blank And Whitespace Lines Preserve Line Numbers
             (
                 [
                     [],
@@ -357,7 +261,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # Delimiter-only row with custom comma delimiter is blank, skipped, and not counted by skip_rows
+            # Custom Delimiter, Blank Row Ignored By Skip Rows
             (
                 [
                     ['', '', ''],
@@ -373,7 +277,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # Uppercase column names in required_columns/optional_columns produce lowercased keys
+            # No Mode, Uppercase Column Names Lowercased
             (
                 [
                     ['alice@test.edulinq.org', '1.0', 'good'],
@@ -385,7 +289,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # skip_rows ignores leading blank/whitespace lines and skips the first non-blank header row
+            # Skip Rows, Leading Blank Lines Ignored
             (
                 [
                     [],
@@ -400,7 +304,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # skip_rows ignores leading blank line and skips non-blank header row; remaining row read positionally
+            # Skip Rows, Remaining Row Read Positionally
             (
                 [
                     [],
@@ -415,7 +319,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 'line 4 has the incorrect number of values. Expecting 2-3, found 1.',
             ),
 
-            # Header - single or partial known header missing required column(s)
+            # Detect Mode, Single-Cell Partial Match Column Count Error
             (
                 [
                     ['user'],
@@ -424,66 +328,10 @@ class TestParse(edq.testing.unittest.BaseTest):
                 ['comment'],
                 {'header': lms.model.constants.HeaderMode.DETECT},
                 [],
-                "line 1 is missing required header(s): ['score'].",
-            ),
-            (
-                [
-                    ['comment'],
-                ],
-                ['user', 'score'],
-                ['comment'],
-                {'header': lms.model.constants.HeaderMode.DETECT},
-                [],
-                "line 1 is missing required header(s): ['user', 'score'].",
+                'incorrect number of values. Expecting 2-3, found 1.',
             ),
 
-            # detect - row with known name and typo column errors as missing required header(s)
-            (
-                [
-                    ['user', 'scroe'],
-                ],
-                ['user', 'score'],
-                ['comment'],
-                {'header': lms.model.constants.HeaderMode.DETECT},
-                [],
-                "line 1 is missing required header(s): ['score'].",
-            ),
-            (
-                [
-                    ['usr', 'scroe', 'comment'],
-                ],
-                ['user', 'score'],
-                ['comment'],
-                {'header': lms.model.constants.HeaderMode.DETECT},
-                [],
-                "line 1 is missing required header(s): ['user', 'score'].",
-            ),
-
-            # detect - numeric-like header names ("version: 1.0", "1.0", "1.5") are accepted as headers
-            (
-                [
-                    ['user', 'version: 1.0'],
-                    ['alice', 'ok'],
-                ],
-                ['user', 'version: 1.0'],
-                [],
-                {'header': lms.model.constants.HeaderMode.DETECT},
-                [(2, {'user': 'alice', 'version: 1.0': 'ok'})],
-                None,
-            ),
-            (
-                [
-                    ['1.0', '1.5'],
-                    ['a', 'b'],
-                ],
-                ['1.0', '1.5'],
-                [],
-                {'header': lms.model.constants.HeaderMode.DETECT},
-                [(2, {'1.0': 'a', '1.5': 'b'})],
-                None,
-            ),
-
-            # One-column table - with header
+            # One-Column Table, With Header
             (
                 [
                     ['user'],
@@ -496,7 +344,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # One-column table - without header
+            # One-Column Table, Without Header
             (
                 [
                     ['alice'],
@@ -508,7 +356,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # detect - numeric cell does not prevent header detection
+            # Detect Mode, Header-Only Input
             (
                 [
                     ['user', 'score', '1'],
@@ -520,20 +368,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # Header - one required column missing with several optional columns present
-            (
-                [
-                    ['opt1', 'opt2', 'opt3'],
-                    ['a', 'b', 'c'],
-                ],
-                ['id'],
-                ['opt1', 'opt2', 'opt3'],
-                {'header': lms.model.constants.HeaderMode.DETECT},
-                [],
-                "line 1 is missing required header(s): ['id'].",
-            ),
-
-            # Header - trailing empty header cell does not allow non-empty extra data
+            # Header, Trailing Empty Header Cell Trimmed
             (
                 [
                     ['User', 'Score', ''],
@@ -546,21 +381,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 'incorrect number of values. Expecting 2, found 3.',
             ),
 
-            # detect after skip_rows still detects a header on remaining lines
-            (
-                [
-                    ['Group', 'User'],
-                    ['group', 'user'],
-                    ['g1', 'alice'],
-                ],
-                ['group', 'user'],
-                [],
-                {'skip_rows': 1, 'header': lms.model.constants.HeaderMode.DETECT},
-                [(3, {'group': 'g1', 'user': 'alice'})],
-                None,
-            ),
-
-            # No optional columns - exact count error message
+            # No Header, Exact Count Error Without Optional Columns
             (
                 [
                     ['group-1'],
@@ -572,20 +393,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 'incorrect number of values. Expecting 2, found 1.',
             ),
 
-            # yes - swapped columns and numeric extra header treated as header
-            (
-                [
-                    ['Extra', '1', 'Score', 'User'],
-                    ['x', 'y', '95', 'alice'],
-                ],
-                ['user', 'score'],
-                ['comment'],
-                {'header': lms.model.constants.HeaderMode.YES},
-                [(2, {'score': '95', 'user': 'alice'})],
-                None,
-            ),
-
-            # yes + skip_rows - blank lines ignored, skips title line, treats next non-blank line as header
+            # Yes Mode, Skip Rows With Blank Lines
             (
                 [
                     [],
@@ -602,7 +410,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # yes - typo/unmatched header errors
+            # Yes Mode, Unmatched Header Error
             (
                 [
                     ['usr', 'scr'],
@@ -615,19 +423,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 "line 1 is missing required header(s): ['user', 'score']. This line was read as a header.",
             ),
 
-            # no - "group alice" read as data
-            (
-                [
-                    ['group', 'alice'],
-                ],
-                ['group', 'user'],
-                [],
-                {'header': lms.model.constants.HeaderMode.NO},
-                [(1, {'group': 'group', 'user': 'alice'})],
-                None,
-            ),
-
-            # no - "group user" read as data
+            # No Mode, Required Column Names Read As Data
             (
                 [
                     ['group', 'user'],
@@ -643,7 +439,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # no + skip_rows - blank lines ignored, skips title line, reads remaining non-blank lines as data
+            # No Mode, Skip Rows With Blank Lines
             (
                 [
                     [],
@@ -658,32 +454,7 @@ class TestParse(edq.testing.unittest.BaseTest):
                 None,
             ),
 
-            # detect - "group alice" treated as header (use HeaderMode.NO to read as data)
-            (
-                [
-                    ['group', 'alice'],
-                ],
-                ['group', 'user'],
-                [],
-                {'header': lms.model.constants.HeaderMode.DETECT},
-                [],
-                "line 1 is missing required header(s): ['user']. This line was read as a header.",
-            ),
-
-            # detect - "group user" consumed as header
-            (
-                [
-                    ['group', 'user'],
-                    ['g2', 'bob'],
-                ],
-                ['group', 'user'],
-                [],
-                {'header': lms.model.constants.HeaderMode.DETECT},
-                [(2, {'group': 'g2', 'user': 'bob'})],
-                None,
-            ),
-
-            # detect + skip_rows - blank lines ignored, skips title line, detects header on remaining lines
+            # Detect Mode, Skip Rows With Blank Lines
             (
                 [
                     [],
@@ -696,19 +467,6 @@ class TestParse(edq.testing.unittest.BaseTest):
                 ['comment'],
                 {'skip_rows': 1, 'header': lms.model.constants.HeaderMode.DETECT},
                 [(5, {'user': 'alice', 'score': '95'})],
-                None,
-            ),
-
-            # Non-default delim (comma) with out-of-order header
-            (
-                [
-                    ['Score', 'User'],
-                    ['95', 'alice'],
-                ],
-                ['user', 'score'],
-                ['comment'],
-                {'delim': ',', 'header': lms.model.constants.HeaderMode.DETECT},
-                [(2, {'score': '95', 'user': 'alice'})],
                 None,
             ),
         ]

@@ -30,7 +30,7 @@ def run_cli(args: argparse.Namespace) -> int:
     if (assignment_query is None):
         return 2
 
-    scores = _load_scores(backend, args.path, args.skip_rows, header = args.header)
+    scores = _load_scores(backend, args.path, args.skip_rows, args.header)
 
     count = backend.courses_assignments_scores_resolve_and_upload(course_query, assignment_query, scores)
 
@@ -60,7 +60,8 @@ def _load_scores(
             try:
                 score = float(ast.literal_eval(raw_score))
             except Exception:
-                raise ValueError(f"File '{path}' line {lineno} has a score that cannot be converted to a number: '{raw_score}'.")  # pylint: disable=raise-missing-from
+                raise ValueError(  # pylint: disable=raise-missing-from
+                    f"File '{path}' line {lineno} has a score that cannot be converted to a number: '{raw_score}'.")
 
         comment = row.get('comment')
 
@@ -84,7 +85,7 @@ def _get_parser() -> argparse.ArgumentParser:
 
     parser.add_argument('path', metavar = 'PATH',
         action = 'store', type = str,
-        help = 'Path to a TSV file with required columns user and score, and optional column comment (in that order without a header).')
+        help = "Path to a TSV file with required columns 'user' and 'score', and optional column 'comment'.")
 
     return parser
 
