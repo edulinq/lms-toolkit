@@ -1313,7 +1313,6 @@ class APIBackend():
         resolved_course_query = self.resolve_course_query(course_query, **kwargs)
         users = self.courses_users_list(resolved_course_query.get_id(), **kwargs)
 
-        user_queries = sorted(user_queries)
         users = sorted(users)
 
         matches = []

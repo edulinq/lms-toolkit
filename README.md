@@ -154,8 +154,7 @@ For example, a user may be identified by any of the following:
 | Label (Name + Student ID)  | `Sammy Slug (sid:A456)`             |
 
 Student IDs are assigned by your institution (not the LMS), and must always have the `sid:` prefix.
-They are currently supported for Blackboard and Canvas
-(Canvas only provides them if your account has permission to view SIS information).
+Some LMSs only provide student IDs to accounts with permission to view them.
 
 ### Output Formats
 

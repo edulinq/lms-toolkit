@@ -211,9 +211,45 @@ class TestQuery(edq.testing.unittest.BaseTest):
                 'Student ID is malformed',
             ),
 
-            # Error - Student ID - Space
+            # Student ID - Space
             (
                 'sid:ABC 123',
+                True,
+                True,
+                lms.model.users.UserQuery(student_id = 'ABC 123'),
+                None,
+            ),
+
+            # Student ID - Space After Prefix
+            (
+                'sid: ABC123',
+                True,
+                True,
+                lms.model.users.UserQuery(student_id = 'ABC123'),
+                None,
+            ),
+
+            # Student ID - Label - Space After Prefix
+            (
+                'name (sid: ABC123)',
+                True,
+                True,
+                lms.model.users.UserQuery(name = 'name', student_id = 'ABC123'),
+                None,
+            ),
+
+            # Student ID - Label - Parentheses
+            (
+                'name (sid:21(A))',
+                True,
+                True,
+                lms.model.users.UserQuery(name = 'name', student_id = '21(A)'),
+                None,
+            ),
+
+            # Error - Student ID - Blank
+            (
+                'name (sid: )',
                 True,
                 True,
                 None,
@@ -573,6 +609,18 @@ class TestQuery(edq.testing.unittest.BaseTest):
                 None,
                 "Ambiguous student query ('Dup Name'), found multiple matches in course users:"
                 + " ['dup-1@test.edulinq.org (2)', 'dup-2@test.edulinq.org (3)'].",
+            ),
+
+            # Multiple Matches - Student ID
+            (
+                lms.model.users.UserQuery(student_id = 'ABC123'),
+                [
+                    lms.model.users.UserQuery(id = '4', student_id = 'ABC123'),
+                    lms.model.users.UserQuery(id = '5', student_id = 'ABC123'),
+                ],
+                {},
+                None,
+                "Ambiguous search query ('sid:ABC123'), found multiple matches",
             ),
         ]
 

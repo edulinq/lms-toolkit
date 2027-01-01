@@ -63,7 +63,8 @@ class BaseQuery(edq.util.serial.DictConverter):
         self.student_id: typing.Union[str, None] = student_id
         """ The student ID (assigned by the institution, not the LMS) of this query. """
 
-        if ((self.id is None) and (self.name is None) and (self.email is None) and (self.student_id is None)):
+        has_student_id = (self._include_student_id and (self.student_id is not None))
+        if ((self.id is None) and (self.name is None) and (self.email is None) and (not has_student_id)):
             raise ValueError("Query is empty, it must have at least one piece of information (id, name, email, student_id).")
 
     def match(self, target: typing.Union[typing.Any, 'BaseQuery', None]) -> bool:
@@ -220,7 +221,7 @@ def parse_int_query(query_type: typing.Type[T], text: typing.Union[str, None],
         - f"{email} (sid:{student_id})"
         - f"{name} (sid:{student_id})"
 
-    Student IDs may use any characters except for whitespace and parentheses.
+    Student IDs are formatted differently by each institution, so any non-blank text is accepted.
     """
 
     if (text is None):
@@ -241,11 +242,11 @@ def parse_int_query(query_type: typing.Type[T], text: typing.Union[str, None],
 
     if (check_student_id and text.startswith(STUDENT_ID_PREFIX)):
         # Query must be a student ID.
-        student_id = text.removeprefix(STUDENT_ID_PREFIX)
+        student_id = text.removeprefix(STUDENT_ID_PREFIX).strip()
     elif (check_student_id and (student_id_match is not None)):
         # Query has both text and student ID.
         name = student_id_match.group(1).strip()
-        student_id = student_id_match.group(2)
+        student_id = student_id_match.group(2).strip()
     elif (match is not None):
         # Query has both text and id.
         name = match.group(1).strip()
@@ -256,8 +257,8 @@ def parse_int_query(query_type: typing.Type[T], text: typing.Union[str, None],
     else:
         name = text
 
-    if ((student_id is not None) and (re.search(r'^[^\s()]+$', student_id) is None)):
-        raise ValueError(f"Student ID is malformed in query '{text}'. Student IDs cannot be empty or contain whitespace/parentheses.")
+    if (student_id == ''):
+        raise ValueError(f"Student ID is malformed in query '{text}'. Student IDs cannot be blank.")
 
     # Check if the name is actually an email address.
     if (check_email and (name is not None) and ('@' in name)):
