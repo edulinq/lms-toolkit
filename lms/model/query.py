@@ -8,34 +8,45 @@ import lms.util.string
 
 T = typing.TypeVar('T')
 
+STUDENT_ID_PREFIX: str = 'sid:'
+""" The prefix that marks a student ID in the text of a query. """
+
 class BaseQuery(edq.util.serial.DictConverter):
     """
     Queries are ways that users can attempt to refer to some object with uncertainty.
     This allows users to refer to objects by name, for example, instead of by id.
 
-    Queries are made up of 2-3 components:
+    Queries are made up of 2-4 components:
      - an identifier
      - a name
      - an email (optional)
+     - a student ID (optional)
 
-    Email support is decided by child classes.
+    Email and student ID support is decided by child classes.
     By default, ids are assumed to be only digits.
 
     A query can be represented in text the following ways:
      - LMS ID (`id`)
      - Email (`email`)
      - Full Name (`name`)
+     - Student ID (f"sid:{student_id}")
      - f"{email} ({id})"
      - f"{name} ({id})"
+     - f"{email} (sid:{student_id})"
+     - f"{name} (sid:{student_id})"
     """
 
     _include_email: bool = True
     """ Control if this class instance supports the email field. """
 
+    _include_student_id: bool = False
+    """ Control if this class instance supports the student ID field. """
+
     def __init__(self,
             id: typing.Union[str, int, None] = None,
             name: typing.Union[str, None] = None,
             email: typing.Union[str, None] = None,
+            student_id: typing.Union[str, None] = None,
             **kwargs: typing.Any) -> None:
         if (id is not None):
             id = str(id)
@@ -49,8 +60,12 @@ class BaseQuery(edq.util.serial.DictConverter):
         self.email: typing.Union[str, None] = email
         """ The email address of this query. """
 
-        if ((self.id is None) and (self.name is None) and (self.email is None)):
-            raise ValueError("Query is empty, it must have at least one piece of information (id, name, email).")
+        self.student_id: typing.Union[str, None] = student_id
+        """ The student ID (assigned by the institution, not the LMS) of this query. """
+
+        has_student_id = (self._include_student_id and (self.student_id is not None))
+        if ((self.id is None) and (self.name is None) and (self.email is None) and (not has_student_id)):
+            raise ValueError("Query is empty, it must have at least one piece of information (id, name, email, student_id).")
 
     def match(self, target: typing.Union[typing.Any, 'BaseQuery', None]) -> bool:
         """
@@ -65,6 +80,9 @@ class BaseQuery(edq.util.serial.DictConverter):
         field_names = ['id', 'name']
         if (self._include_email):
             field_names.append('email')
+
+        if (self._include_student_id):
+            field_names.append('student_id')
 
         for field_name in field_names:
             self_value = getattr(self, field_name, None)
@@ -89,6 +107,9 @@ class BaseQuery(edq.util.serial.DictConverter):
         if (self._include_email):
             data['email'] = self.email
 
+        if (self._include_student_id and (self.student_id is not None)):
+            data['student_id'] = self.student_id
+
         return data
 
     def _get_comparison_payload(self, include_id: bool) -> typing.Tuple:
@@ -103,6 +124,9 @@ class BaseQuery(edq.util.serial.DictConverter):
 
         if (self._include_email):
             payload.append(self.email)
+
+        if (self._include_student_id and (self.student_id is not None)):
+            payload.append(self.student_id)
 
         return tuple(payload)
 
@@ -141,6 +165,12 @@ class BaseQuery(edq.util.serial.DictConverter):
                 text = f"{text} ({self.id})"
             else:
                 text = self.id
+        elif (self._include_student_id and (self.student_id is not None)):
+            student_id_text = f"{STUDENT_ID_PREFIX}{self.student_id}"
+            if (text is not None):
+                text = f"{text} ({student_id_text})"
+            else:
+                text = student_id_text
 
         if (text is None):
             return '<unknown>'
@@ -174,6 +204,7 @@ class ResolvedBaseQuery(BaseQuery):
 
 def parse_int_query(query_type: typing.Type[T], text: typing.Union[str, None],
         check_email: bool = True,
+        check_student_id: bool = False,
         ) -> typing.Union[T, None]:
     """
     Parse a query with the assumption that LMS ids are ints.
@@ -184,6 +215,13 @@ def parse_int_query(query_type: typing.Type[T], text: typing.Union[str, None],
         - Name (`name`)
         - f"{email} ({id})"
         - f"{name} ({id})"
+
+    If `check_student_id` is true, then the following forms are also accepted:
+        - Student ID (f"sid:{student_id}")
+        - f"{email} (sid:{student_id})"
+        - f"{name} (sid:{student_id})"
+
+    Student IDs are formatted differently by each institution, so any non-blank text is accepted.
     """
 
     if (text is None):
@@ -197,9 +235,19 @@ def parse_int_query(query_type: typing.Type[T], text: typing.Union[str, None],
     id = None
     email = None
     name = None
+    student_id = None
 
     match = re.search(r'^(\S.*)\((\d+)\)$', text)
-    if (match is not None):
+    student_id_match = re.search(rf'^(\S.*)\({STUDENT_ID_PREFIX}(.*)\)$', text)
+
+    if (check_student_id and text.startswith(STUDENT_ID_PREFIX)):
+        # Query must be a student ID.
+        student_id = text.removeprefix(STUDENT_ID_PREFIX).strip()
+    elif (check_student_id and (student_id_match is not None)):
+        # Query has both text and student ID.
+        name = student_id_match.group(1).strip()
+        student_id = student_id_match.group(2).strip()
+    elif (match is not None):
         # Query has both text and id.
         name = match.group(1).strip()
         id = match.group(2)
@@ -208,6 +256,9 @@ def parse_int_query(query_type: typing.Type[T], text: typing.Union[str, None],
         id = text
     else:
         name = text
+
+    if (student_id == ''):
+        raise ValueError(f"Student ID is malformed in query '{text}'. Student IDs cannot be blank.")
 
     # Check if the name is actually an email address.
     if (check_email and (name is not None) and ('@' in name)):
@@ -218,6 +269,7 @@ def parse_int_query(query_type: typing.Type[T], text: typing.Union[str, None],
         'id': id,
         'name': name,
         'email': email,
+        'student_id': student_id,
     }
 
     return query_type(**data)

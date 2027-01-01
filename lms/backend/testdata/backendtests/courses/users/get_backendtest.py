@@ -184,6 +184,22 @@ def test_courses_users_get_base(test: lms.backend.testing.BackendTest) -> None:
             None,
         ),
 
+        # Mixed Query Types
+        (
+            {
+                'course_query': lms.model.courses.CourseQuery(id = '110000000'),
+                'user_queries': [
+                    lms.model.users.UserQuery(name = 'course-admin'),
+                    lms.model.users.UserQuery(email = 'course-grader@test.edulinq.org'),
+                ],
+            },
+            [
+                lms.model.testdata.users.COURSE_USERS['Course 101']['course-admin'],
+                lms.model.testdata.users.COURSE_USERS['Course 101']['course-grader'],
+            ],
+            None,
+        ),
+
         # Multiple Match
         (
             {
